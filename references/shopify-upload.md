@@ -1,13 +1,13 @@
 # Shopify upload method
 
-How the agent reads the store, uploads products as drafts, sets images, file names, alt text and GMC fields, and checks the result. Uses the Shopify **GraphQL Admin API** (current stable version; the mutations below exist in 2026-10). Field names can change between API versions: if a mutation is rejected, read the error, look the field up in the schema (`__type` introspection or shopify.dev), and fix it.
+How the agent reads the store, uploads and publishes products, sets images, file names, alt text and GMC fields, and checks the result. Uses the Shopify **GraphQL Admin API** (current stable version; the mutations below exist in 2026-10). Field names can change between API versions: if a mutation is rejected, read the error, look the field up in the schema (`__type` introspection or shopify.dev), and fix it.
 
 ---
 
 ## 1. Access
 
 - Use the Shopify access the environment gives you: a Shopify connector/tool that runs Admin GraphQL, or a custom-app Admin API token for `https://{store}.myshopify.com/admin/api/{version}/graphql.json` (header `X-Shopify-Access-Token`).
-- Scopes: `read_products`, `write_products`, `read_files`, `write_files` (and `read_metaobjects` if category metafields reference metaobjects).
+- Scopes: `read_products`, `write_products`, `read_files`, `write_files`, `read_publications`, `write_publications` (and `read_metaobjects` if category metafields reference metaobjects).
 - Never ask for, print or store the token. If there is no write access, skip to §8 (CSV fallback).
 - Respect rate limits: read `extensions.cost.throttleStatus` and wait when `currentlyAvailable` is low. Batch 5–10 products at a time.
 
@@ -75,7 +75,7 @@ Variables (shape — fill from `optimized.json`):
     "vendor": "<store brand>",
     "productType": "<product type>",
     "tags": ["<tag>", "<tag>"],
-    "status": "DRAFT",
+    "status": "ACTIVE",
     "category": "gid://shopify/TaxonomyCategory/<id>",
     "seo": { "title": "<SEO title>", "description": "<meta description>" },
     "productOptions": [
@@ -107,12 +107,33 @@ Variables (shape — fill from `optimized.json`):
 ```
 
 Rules:
-- `status` is always `DRAFT` unless the owner asked to publish. A product with `listing_status: pending` stays `DRAFT` even then, and its tags include `pending` plus `pending-image` and/or `pending-data` (SKILL.md §5).
+- `status` is `ACTIVE` for products that passed the pre-publish check (`listing_status: ready`); then publish them to the sales channels (§3a). Held products (`listing_status: held`) use `DRAFT` and the tags `held`, `pending-image`; live products with a left-out field get the tag `pending-data` (SKILL.md §5). Use `DRAFT` for everything only if the owner asked for drafts.
 - `category` takes a Shopify Standard Product Taxonomy ID. Look it up: `taxonomy { categories(search: "laminate flooring", first: 5) { nodes { id fullName } } }`.
 - `files[].filename` sets the new file name on upload; the extension must match the real image type. `alt` sets the alt text.
 - A file repeated in a variant's `file` is attached to that variant (same `originalSource`).
 - In update mode, `productSet` **replaces** list fields you send (variants, options, files, metafields). If you only want to change copy and SEO, use `productUpdate` instead (§4) so variants and media are untouched.
 - Check `userErrors`. Media can come back `UPLOADED`/`PROCESSING`; it becomes `READY` shortly after.
+
+## 3a. Publish to the sales channels
+
+`ACTIVE` alone does not put a product on every channel. Read the store's publications once, then publish each ready product to all of them (Online Store, Google & YouTube, Shop… whatever the store has):
+
+```graphql
+query Pubs { publications(first: 20) { nodes { id name } } }
+```
+
+```graphql
+mutation Publish($id: ID!, $input: [PublicationInput!]!) {
+  publishablePublish(id: $id, input: $input) {
+    publishable { resourcePublicationsCount { count } }
+    userErrors { field message }
+  }
+}
+```
+
+`{"id": "gid://shopify/Product/123", "input": [{"publicationId": "gid://shopify/Publication/1"}, {"publicationId": "gid://shopify/Publication/2"}]}`
+
+Then read back: `product(id:) { status onlineStoreUrl resourcePublicationsCount { count } }` — `onlineStoreUrl` is set once it is live on the Online Store. Open that URL once to check the page renders.
 
 Cleaned WebP files are local files: `stagedUploadsCreate` → upload to the returned `url` with its `parameters` → use the returned `resourceUrl` as `originalSource`.
 
@@ -181,10 +202,10 @@ If a needed metafield definition does not exist, set the value only in a namespa
 ## 7. Read back, then the rest
 
 After the first product:
-1. `product(id:) { title handle descriptionHtml seo { title description } status vendor productType tags category { fullName } media(first: 20) { nodes { alt ... on MediaImage { image { url } } } } variants(first: 50) { nodes { sku price barcode } } metafields(first: 30) { nodes { namespace key value } } }`
-2. Compare with `optimized.json` field by field. Check the image URL ends with the new file name.
-3. If something did not stick, fix the method, then continue in batches of 5–10. Read back each batch.
+1. `product(id:) { title handle descriptionHtml seo { title description } status onlineStoreUrl resourcePublicationsCount { count } vendor productType tags category { fullName } media(first: 20) { nodes { alt ... on MediaImage { image { url } } } } variants(first: 50) { nodes { sku price barcode } } metafields(first: 30) { nodes { namespace key value } } }`
+2. Compare with `optimized.json` field by field. Check the image URL ends with the new file name, the status is `ACTIVE`, and the product is on every publication (held products: `DRAFT`).
+3. The product is live, so if something did not stick, fix it on the product right away, fix the method, then continue in batches of 5–10. Read back each batch.
 
 ## 8. CSV fallback (no write access)
 
-Export `shopify-import.csv` with product-finder's Shopify columns (product-finder `references/export-formats.md` §1): use the new `Title`, `URL handle`, `Description` (HTML), `SEO title`, `SEO description`, `Image alt text`, `Status` = `draft`, plus the Google Shopping columns. Shopify's CSV import cannot rename image files — say so, and include `image-rename-map.csv` so the names can be fixed before the images are hosted, or later with `fileUpdate`.
+Export `shopify-import.csv` with product-finder's Shopify columns (product-finder `references/export-formats.md` §1): use the new `Title`, `URL handle`, `Description` (HTML), `SEO title`, `SEO description`, `Image alt text`, `Status` = `active` and `Published on online store` = `true` (held products: `draft` / `false`), plus the Google Shopping columns. Shopify's CSV import cannot rename image files — say so, and include `image-rename-map.csv` so the names can be fixed before the images are hosted, or later with `fileUpdate`.

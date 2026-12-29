@@ -1,3 +1,3 @@
 handle,sku,type,field,reason,searched,next_step
-example-rattan-pendant-light,PF-LGT-007,image,main image,"only images found carry another brand's logo; no clean original","supplier pack; reverse image search (Google Lens, 1688); CJ and Zendrop catalogues; model number search",owner to supply own photo
-example-linen-cushion-cover,PF-CUS-003,field,material,no source states fibre content; no care label in photos,"supplier spec and spec images; factory listing; 3 other suppliers; reviews",ask supplier or check a sample
+example-rattan-pendant-light,PF-LGT-007,image,main image,"held: only images found carry another brand's logo; no clean original","supplier pack; reverse image search (Google Lens, 1688); CJ and Zendrop catalogues; model number search","owner to supply own photo, then publish"
+example-linen-cushion-cover,PF-CUS-003,field,material,published without material: no source states fibre content and photos show no care label,"supplier spec and spec images; factory listing; 3 other suppliers; reviews",add if the supplier confirms

@@ -272,37 +272,41 @@ def check_product(p, out):
             fail(f"looked-up '{fld}' has no sources")
         val = str(lu.get("value", "")).strip().lower()
         if conf == "low" and val and len(val) > 2 and val in shown:
-            fail(f"low-confidence value for '{fld}' ('{lu.get('value')}') appears in the listing — keep it out of buyer-facing copy")
+            fail(f"low-confidence value for '{fld}' ('{lu.get('value')}') appears in the listing — it must not go live; leave it out")
         if conf == "medium":
             warn(f"medium-confidence value for '{fld}' — listed in the report for the owner")
 
-    # ---- Pending status
+    # ---- Listing status: ready (publish live) or held (no legitimate main image)
     status = p.get("listing_status")
     pend = p.get("pending") or []
-    if status not in ("ready", "pending"):
-        fail("listing_status must be 'ready' or 'pending'")
-    if pend and status != "pending":
-        fail("pending items listed but listing_status is not 'pending'")
-    if status == "pending" and not pend:
-        fail("listing_status is 'pending' but the pending list is empty")
+    if status not in ("ready", "held"):
+        fail("listing_status must be 'ready' (publish live) or 'held'")
     for it in pend:
         if it.get("type") not in ("image", "field"):
             fail(f"pending item '{it.get('field', '?')}' needs type 'image' or 'field'")
         if not it.get("reason") or not it.get("searched"):
             fail(f"pending item '{it.get('field', '?')}' needs a reason and what was searched")
-    if status == "pending":
-        tags = [t.lower() for t in (p.get("tags") or [])]
-        if "pending" not in tags:
-            warn("pending product should carry the 'pending' tag (plus pending-image / pending-data)")
-    pend_img = any(it.get("type") == "image" for it in pend)
+    tags = [t.lower() for t in (p.get("tags") or [])]
+    has_img_item = any(it.get("type") == "image" for it in pend)
+    has_field_item = any(it.get("type") == "field" for it in pend)
+    if status == "ready" and has_img_item:
+        fail("a product with no legitimate main image cannot be 'ready' — it must be 'held'")
+    if status == "held":
+        if not pend:
+            fail("held product needs a pending entry saying why")
+        if "held" not in tags:
+            warn("held product should carry the 'held' tag (plus pending-image)")
+    if has_field_item and "pending-data" not in tags:
+        warn("product with a left-out field should carry the 'pending-data' tag")
+    pend_img = has_img_item
 
     # ---- Images
     imgs = p.get("images", []) or []
     if not imgs:
         if pend_img:
-            warn("no usable image — marked pending for the owner's own photo")
+            warn("no legitimate image — held for the owner's own photo")
         else:
-            fail("no images and no pending image entry — run the full image search (image-standard.md §0), then mark pending if nothing is usable")
+            fail("no images and no pending image entry — run the full image search (image-standard.md §0), then hold the product if nothing is legitimate")
     elif len(imgs) < 4:
         warn(f"{len(imgs)} images (Rank Math recommends >=4)" + ("" if p.get("images_search") else "; log the search in images_search"))
     for i, im in enumerate(sorted(imgs, key=lambda x: x.get("position", 99))):
@@ -356,7 +360,7 @@ def check_product(p, out):
         if st_ == "flagged_replace":
             warn(f"{tag}: flagged for the owner to replace")
             if not (p.get("images_search") or pend_img):
-                warn(f"{tag}: flagged without a logged search — search the full source ladder first, then mark pending")
+                warn(f"{tag}: flagged without a logged search — search the full source ladder first, then hold the product")
         if st_ == "license_free":
             if i == 0:
                 fail(f"{tag}: license-free image used as the main image — it must show the exact product (use it in the gallery)")

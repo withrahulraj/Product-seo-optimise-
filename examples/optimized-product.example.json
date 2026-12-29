@@ -1,5 +1,5 @@
 {
-  "_comment": "Example only. Store, products, URLs and values are made up to show the format of optimized.json. One record per product. A product that cannot be fully resolved gets listing_status 'pending' and pending entries (see SKILL.md §5).",
+  "_comment": "Example only. Store, products, URLs and values are made up to show the format of optimized.json. One record per product. A product that cannot be fully resolved is published with the unverifiable field left out (pending entry type 'field'), or held as a draft only if it has no legitimate main image (listing_status 'held') (see SKILL.md §5).",
   "run": {
     "store": "yourstore.myshopify.com",
     "source_file": "products.json (from product-finder)",
@@ -8,7 +8,7 @@
     "currency": "GBP",
     "store_brand": "All Floorever",
     "mode": "create",
-    "publish": "draft",
+    "publish": "live",
     "created_on": "2026-12-29"
   },
   "products": [
@@ -272,9 +272,14 @@
         "Nothing blocking. Optional: own room photos for the hero image."
       ],
       "upload": {
-        "status": "not_uploaded",
-        "product_id": "",
-        "read_back_ok": null
+        "status": "published",
+        "product_id": "gid://shopify/Product/<id>",
+        "online_store_url": "https://yourstore.example/products/12mm-oak-laminate-flooring-natural",
+        "publications": [
+          "Online Store",
+          "Google & YouTube"
+        ],
+        "read_back_ok": true
       },
       "before": null,
       "variants_source": {
@@ -327,7 +332,8 @@
             "reason": "variant needed its own SKU"
           }
         ]
-      }
+      },
+      "run_note": "Example of a complete product: listing_status ready = published live."
     }
   ]
 }

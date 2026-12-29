@@ -3,12 +3,12 @@
 An agent skill that turns any AI agent into a **senior Shopify SEO and listing specialist**. It is agent #2 after [product-finder](https://github.com/withrahulraj/product-finder):
 
 ```
-product-finder  ──►  product-seo-optimizer  ──►  your Shopify store (drafts)
+product-finder  ──►  product-seo-optimizer  ──►  your Shopify store (published live)
 ```
 
 Give it a **products file** and a **Shopify store**. For every product it:
 
-- **Uploads** it to the store as a **draft** (Shopify GraphQL Admin API, `productSet`).
+- **Uploads and publishes it live** in one pass (Shopify GraphQL Admin API: `productSet` + `publishablePublish` to every sales channel).
 - **Fixes the variants**: one variant per real colour/size combination, a **unique SKU** for each (no more duplicate SKUs), and full attributes (material, dimensions…). Missing data is **looked up from other sources** (supplier spec sheets, factory listing, other sellers of the identical product) and recorded — never guessed.
 - Fills every **Google Merchant Center** field the product's category and country need (brand, identifiers, Google + Shopify category, colour/size/gender/age group, dimensions, unit pricing…).
 - Writes **fresh, unique copy** — its own angle, title and description, never a template.
@@ -18,7 +18,7 @@ Give it a **products file** and a **Shopify store**. For every product it:
 - Gives every image an **SEO file name**, a readable **image title** and real **alt text**.
 - Validates everything with a checker script and hands back a short report.
 
-**It runs end to end on its own.** Missing or conflicting specs are resolved from several sources and saved with a **confidence level** (high / medium / low) and the sources; low-confidence values never appear in the listing as facts. Missing images are found by searching the supplier pack, the factory original (reverse image search), other suppliers of the identical product and genuinely license-free sources. Only truly unresolvable items — no legally usable image after a full search, or a field with no evidence at all — are marked **`pending`** — the product stays a draft tagged `pending` (filter it in Shopify Admin) and is listed in `pending.csv` with the reason and what was searched.
+**It runs end to end on its own.** Missing or conflicting specs are resolved from several sources and saved with a **confidence level** (high / medium / low) and the sources; low-confidence values never appear in the listing as facts. Missing images are found by searching the supplier pack, the factory original (reverse image search), other suppliers of the identical product and genuinely license-free sources. Only truly unresolvable items — no legally usable image after a full search, or a field with no evidence at all — are handled by two guardrails: a spec nobody can confirm is **left out** of the live listing (the product still publishes), and a product with **no legitimate image at all** is the one thing **held** back (draft, tagged `held`) for your photo. Both are listed in `pending.csv` with the reason and what was searched.
 
 ---
 
@@ -30,14 +30,14 @@ Point your agent at this repository and say:
 > Products: **products.json** (or the product-finder CSV)
 > Store: **yourstore.myshopify.com**
 
-Optional: `mode: update` (optimize products already in the store), `target country: GB`, `language: en-GB`, `store brand: YourBrand`, `publish: live` (default is draft), `woocommerce_rank_math: true` for a WooCommerce + Rank Math store.
+Optional: `mode: update` (optimize products already in the store), `target country: GB`, `language: en-GB`, `store brand: YourBrand`, `publish: draft` (default is live), `woocommerce_rank_math: true` for a WooCommerce + Rank Math store.
 
 Every run starts fresh: the agent ignores earlier runs and checks the store again.
 
 ### What the agent needs
-Uploading needs **Shopify Admin access the agent already has** — a connected Shopify tool, or a custom app token with `read_products`, `write_products`, `read_files`, `write_files`. The skill defines the method and the exact fields; it never asks for passwords in chat. Without write access the agent still does all the work and hands back a Shopify import CSV.
+Uploading needs **Shopify Admin access the agent already has** — a connected Shopify tool, or a custom app token with `read_products`, `write_products`, `read_files`, `write_files`, `read_publications`, `write_publications`. The skill defines the method and the exact fields; it never asks for passwords in chat. Without write access the agent still does all the work and hands back a Shopify import CSV.
 
-Safety defaults: products go in as **drafts**; existing products are only changed after you say yes to the list; nothing is deleted; prices and stock are left alone.
+Defaults: products **publish live** once they pass the pre-publish check; a product with no legitimate image is held as a draft; products already live are only overwritten after you say yes to the list; nothing is deleted; prices and stock are left alone.
 
 ## What you get back
 
@@ -47,7 +47,7 @@ Safety defaults: products go in as **drafts**; existing products are only change
 | `image-rename-map.csv` | Every image: source, what was cleaned, old name → new name, title, alt text, size |
 | `*.webp` | The prepared images (when processed locally) |
 | `seo-report.md` | Focus keyword, SEO score, GMC status and upload result per product, plus what you still need to add |
-| `pending.csv` | Every pending item (no legal image / no evidence for a required field), with reason and what was searched |
+| `pending.csv` | Held products (no legitimate image) and fields left out (no evidence), with reason and what was searched |
 | `shopify-import.csv` | Only if nothing could be uploaded |
 
 ## Repository layout
@@ -67,7 +67,7 @@ product-seo-optimizer/
 │   ├── optimized-listing.html         # Description layout
 │   ├── seo-fields-checklist.md        # Per-product pass/fail sheet
 │   ├── image-rename-map.csv           # Image source, cleaning, rename, title and alt-text log
-│   └── pending.csv                    # Pending items (no legal image / no evidence)
+│   └── pending.csv                    # Held products and left-out fields
 ├── examples/
 │   └── optimized-product.example.json # Record format (example data)
 └── scripts/
@@ -94,10 +94,10 @@ It pads to a square, scales down (never up), saves WebP (quality 82; lossless fo
 python3 scripts/check_listing.py optimized.json --json findings.json
 ```
 
-It flags: missing or inconsistent `listing_status` / `pending` entries, looked-up values without a confidence level or sources, low-confidence values shown in the listing, products with no images and no search log, license-free images used as the main image, duplicate or malformed SKUs, missing option values or variant images, vague option values ("as picture"), non-WebP images, images under 500/800 px, missing image titles, supplier-code file names, missing focus keyword in SEO title / meta description / handle / first 10% of the description / main image alt, keyword density outside 1–1.5% (fail above 2.5%), descriptions under 200 words, long paragraphs, field lengths (title 150, SEO title 60, meta 120–160, handle 60), GMC basics (brand, GTIN/MPN/identifier_exists, category, variant SKU/price), image file names and alt text, and — across products — duplicate focus keywords, handles, image names and look-alike descriptions.
+It flags: a product marked ready without a legitimate main image, missing or inconsistent `listing_status` (ready / held) and `pending` entries, looked-up values without a confidence level or sources, low-confidence values shown in the listing, products with no images and no search log, license-free images used as the main image, duplicate or malformed SKUs, missing option values or variant images, vague option values ("as picture"), non-WebP images, images under 500/800 px, missing image titles, supplier-code file names, missing focus keyword in SEO title / meta description / handle / first 10% of the description / main image alt, keyword density outside 1–1.5% (fail above 2.5%), descriptions under 200 words, long paragraphs, field lengths (title 150, SEO title 60, meta 120–160, handle 60), GMC basics (brand, GTIN/MPN/identifier_exists, category, variant SKU/price), image file names and alt text, and — across products — duplicate focus keywords, handles, image names and look-alike descriptions.
 
-## Before you publish
+## After a run
 
-- Review the drafts in Shopify → Products.
-- Add anything listed under "owner must add" in `seo-report.md` (GTINs you own, missing specs, your own photos).
+- Check `seo-report.md`: live URLs, held products and left-out fields.
+- Add your own photo to any held product (filter by the `held` tag) and it can go live.
 - Make sure your store has contact details, refund and shipping policies, and reviews enabled.
