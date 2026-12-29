@@ -1,0 +1,192 @@
+{
+  "_comment": "Example only. Store, products, URLs and values are made up to show the format of optimized.json. One record per product.",
+  "run": {
+    "store": "yourstore.myshopify.com",
+    "source_file": "products.json (from product-finder)",
+    "target_country": "GB",
+    "language": "en-GB",
+    "currency": "GBP",
+    "store_brand": "All Floorever",
+    "mode": "create",
+    "publish": "draft",
+    "created_on": "2026-12-29"
+  },
+  "products": [
+    {
+      "source_sku": "AF-LAM-012",
+      "item_group_id": "AF-LAM-012",
+      "title": "All Floorever 12mm Laminate Flooring AC4 Water Resistant Natural Oak 1.48m² Pack",
+      "handle": "12mm-oak-laminate-flooring-natural",
+      "vendor": "All Floorever",
+      "product_type": "Laminate Flooring",
+      "tags": [
+        "laminate flooring",
+        "oak effect",
+        "AC4",
+        "water resistant",
+        "12mm"
+      ],
+      "collections": [
+        "laminate-flooring"
+      ],
+      "shopify_category": {
+        "id": "gid://shopify/TaxonomyCategory/<look-up>",
+        "path": "Hardware > Building Materials > Flooring & Carpet"
+      },
+      "google_product_category": {
+        "id": "",
+        "path": "Hardware > Building Materials > Flooring & Carpet"
+      },
+      "seo": {
+        "focus_keyword": "oak laminate flooring",
+        "secondary_keywords": [
+          "12mm laminate flooring",
+          "water resistant laminate",
+          "laminate flooring for kitchen"
+        ],
+        "keyword_evidence": "Google UK autocomplete and top shopping results use 'oak laminate flooring' and '12mm laminate flooring' (example)",
+        "seo_title": "12mm Oak Laminate Flooring – Water Resistant | All Floorever",
+        "meta_description": "12mm oak laminate flooring in natural oak with an AC4 wear rating and 72-hour water resistance. Click-fit planks, 1.48 m² per pack, easy to lay.",
+        "angle": "Real-wood look for busy family homes without real-wood upkeep"
+      },
+      "description_html": "<p>This 12mm oak laminate flooring gives a busy home the warm look of natural oak without the upkeep of real wood. The planks are built for hallways, family rooms and anyone looking for laminate flooring for kitchen spaces, where floors take a beating.</p>\n<p>Each plank has an embossed grain that follows the printed pattern, so the surface feels like timber underfoot. As a water resistant laminate, its core and sealed edges hold off spills for up to 72 hours, giving you time to wipe up before anything soaks in.</p>\n<h2>Why this oak laminate flooring suits busy homes</h2>\n<ul>\n<li><strong>Handles daily traffic</strong> — AC4 wear rating for busy homes and light commercial rooms</li>\n<li><strong>Safe in kitchens and hallways</strong> — water resistant for 72 hours on the surface and joints</li>\n<li><strong>Fast to fit yourself</strong> — angle-angle click joints, no glue or nails needed</li>\n<li><strong>Feels like real timber</strong> — embossed-in-register grain matched to the print</li>\n<li><strong>Warm with underfloor heating</strong> — suitable for water-based systems up to 27°C</li>\n</ul>\n<h2>Specifications</h2>\n<table><tbody>\n<tr><th scope=\"row\">Thickness</th><td>12 mm</td></tr>\n<tr><th scope=\"row\">Plank size</th><td>1380 × 193 mm</td></tr>\n<tr><th scope=\"row\">Coverage per pack</th><td>1.48 m² (8 planks)</td></tr>\n<tr><th scope=\"row\">Wear rating</th><td>AC4, Class 32</td></tr>\n<tr><th scope=\"row\">Edge</th><td>4-sided V-groove</td></tr>\n<tr><th scope=\"row\">Installation</th><td>Floating, angle-angle click</td></tr>\n<tr><th scope=\"row\">Colour</th><td>Natural oak</td></tr>\n</tbody></table>\n<h2>What the features mean for you</h2>\n<table><thead><tr><th>Feature</th><th>What it means</th><th>Why it matters</th></tr></thead><tbody>\n<tr><td>AC4 rating</td><td>Tested for heavy domestic and light commercial wear</td><td>Stands up to pets, chairs and school shoes</td></tr>\n<tr><td>12mm thickness</td><td>A thicker, more rigid board</td><td>Feels solid and hides small dips in the subfloor</td></tr>\n<tr><td>V-groove edges</td><td>Bevelled edges on all four sides</td><td>Each plank reads as a separate board, like real wood</td></tr>\n</tbody></table>\n<h2>How much oak laminate flooring you need</h2>\n<p>One pack of this 12mm laminate flooring covers 1.48 m². Measure the length and width of the room, multiply them, then add 10% for cuts and round up to whole packs. A 15 m² living room needs 12 packs.</p>\n<h2>Installation and care</h2>\n<p>Lay the planks over a level subfloor on a suitable underlay, leaving an 8–10 mm expansion gap at the walls. To keep your oak laminate flooring looking new, clean it with a vacuum or a well-wrung mop, and never use a steam mop.</p>\n<p>See the full <a href=\"/collections/laminate-flooring\">laminate flooring range</a> for other shades.</p>\n",
+      "product_highlights": [
+        "Handles daily traffic — AC4 wear rating for busy homes and light commercial rooms",
+        "Safe in kitchens and hallways — water resistant for 72 hours on the surface and joints",
+        "Fast to fit yourself — angle-angle click joints, no glue or nails needed",
+        "Feels like real timber — embossed-in-register grain matched to the print",
+        "Warm with underfloor heating — suitable for water-based systems up to 27°C"
+      ],
+      "product_details": [
+        {
+          "section": "Dimensions",
+          "name": "Thickness",
+          "value": "12 mm"
+        },
+        {
+          "section": "Dimensions",
+          "name": "Plank size",
+          "value": "1380 × 193 mm"
+        },
+        {
+          "section": "Dimensions",
+          "name": "Coverage per pack",
+          "value": "1.48 m² (8 planks)"
+        },
+        {
+          "section": "Performance",
+          "name": "Wear rating",
+          "value": "AC4, Class 32"
+        },
+        {
+          "section": "Design",
+          "name": "Edge",
+          "value": "4-sided V-groove"
+        },
+        {
+          "section": "Installation",
+          "name": "Method",
+          "value": "Floating, angle-angle click"
+        }
+      ],
+      "sections_added": [
+        "bullets",
+        "specifications",
+        "feature_guide",
+        "size_guide"
+      ],
+      "gmc": {
+        "brand": "All Floorever",
+        "gtin": "",
+        "mpn": "",
+        "identifier_exists": "no",
+        "condition": "new",
+        "color": "Natural Oak",
+        "material": "Laminate (HDF core)",
+        "product_length": "138 cm",
+        "product_width": "19.3 cm",
+        "unit_pricing_measure": "1.48 sqm",
+        "unit_pricing_base_measure": "1 sqm",
+        "custom_label_0": "Laminate Flooring",
+        "custom_label_4": "hero"
+      },
+      "gmc_audit": {
+        "status": "ready",
+        "filled": [
+          "brand",
+          "identifier_exists",
+          "condition",
+          "color",
+          "material",
+          "google_product_category",
+          "product_highlight",
+          "product_detail",
+          "dimensions"
+        ],
+        "missing": [],
+        "notes": "Unit pricing only required in EU/CH; filled for completeness."
+      },
+      "variants": [
+        {
+          "sku": "AF-LAM-012-NAT",
+          "options": {
+            "Color": "Natural Oak"
+          },
+          "price": "24.99",
+          "compare_at_price": "",
+          "barcode": "",
+          "cost": "9.80",
+          "weight_grams": 18500,
+          "image_position": 1
+        }
+      ],
+      "images": [
+        {
+          "position": 1,
+          "variant": "Natural Oak",
+          "view": "room-view",
+          "source_url": "https://supplier.example/img/HTB1x9kLa8r0gK0jSZFnq6zRRXXaU.jpg",
+          "old_filename": "HTB1x9kLa8r0gK0jSZFnq6zRRXXaU.jpg",
+          "filename": "12mm-oak-laminate-flooring-natural-room-view-01.jpg",
+          "alt": "12mm natural oak laminate flooring in a bright living room with white walls"
+        },
+        {
+          "position": 2,
+          "variant": "Natural Oak",
+          "view": "close-up",
+          "source_url": "https://supplier.example/img/S4d2c9e1f.jpg",
+          "old_filename": "S4d2c9e1f.jpg",
+          "filename": "oak-laminate-flooring-natural-close-up-02.jpg",
+          "alt": "Close-up of the embossed wood grain on a natural oak laminate plank"
+        },
+        {
+          "position": 3,
+          "variant": "",
+          "view": "detail",
+          "source_url": "https://supplier.example/img/click_joint_v2.jpg",
+          "old_filename": "click_joint_v2.jpg",
+          "filename": "laminate-flooring-click-joint-detail-03.jpg",
+          "alt": "Side view of the angle-angle click joint locking two laminate planks together"
+        },
+        {
+          "position": 4,
+          "variant": "",
+          "view": "packaging",
+          "source_url": "https://supplier.example/img/box_front.png",
+          "old_filename": "box_front.png",
+          "filename": "oak-laminate-flooring-pack-packaging-04.png",
+          "alt": "Pack of 8 laminate planks covering 1.48 m² shown with its box"
+        }
+      ],
+      "owner_to_add": [
+        "Own room photos (supplier image 1 shows a small watermark — replace before publishing)"
+      ],
+      "upload": {
+        "status": "not_uploaded",
+        "product_id": "",
+        "read_back_ok": null
+      },
+      "before": null
+    }
+  ]
+}

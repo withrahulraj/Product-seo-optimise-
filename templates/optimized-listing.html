@@ -1,0 +1,55 @@
+<!--
+  Description layout for one product. Fill every {{…}} from optimized.json.
+  Remove sections the product does not need (see references/content-playbook.md §5).
+  Change the subheading wording per product so listings do not look templated.
+  Keep paragraphs to 3 sentences or fewer. No prices, shipping promises or external links.
+-->
+
+<p>{{hook: first sentence contains the focus keyword, tied to the angle}}</p>
+<p>{{benefit paragraph: what changes for the buyer, with specific facts}}</p>
+
+<h2>{{subheading with the focus keyword or a secondary keyword, e.g. "Why this oak laminate flooring works in busy homes"}}</h2>
+<ul>
+  <li><strong>{{benefit 1}}</strong> — {{fact that proves it}}</li>
+  <li><strong>{{benefit 2}}</strong> — {{fact}}</li>
+  <li><strong>{{benefit 3}}</strong> — {{fact}}</li>
+  <li><strong>{{benefit 4}}</strong> — {{fact}}</li>
+  <!-- 4–6 bullets, each ≤150 characters; same text goes to GMC product_highlight -->
+</ul>
+
+<h2>Specifications</h2>
+<table>
+  <tbody>
+    <tr><th scope="row">{{attribute}}</th><td>{{value with unit}}</td></tr>
+    <tr><th scope="row">{{attribute}}</th><td>{{value with unit}}</td></tr>
+    <!-- real values only; same rows go to GMC product_detail -->
+  </tbody>
+</table>
+
+<!-- FEATURE GUIDE: only for products whose features need explaining -->
+<h2>{{e.g. "What the features mean for you"}}</h2>
+<table>
+  <thead><tr><th>Feature</th><th>What it means</th><th>Why it matters</th></tr></thead>
+  <tbody>
+    <tr><td>{{feature}}</td><td>{{plain explanation}}</td><td>{{benefit to the buyer}}</td></tr>
+  </tbody>
+</table>
+
+<!-- SIZE GUIDE: only for products sold in sizes or where dimensions decide the purchase -->
+<h2>Size guide</h2>
+<table>
+  <thead><tr><th>{{Size}}</th><th>{{Measurement 1 (cm)}}</th><th>{{Measurement 2 (cm)}}</th></tr></thead>
+  <tbody>
+    <tr><td>{{S}}</td><td>{{…}}</td><td>{{…}}</td></tr>
+  </tbody>
+</table>
+<p><strong>How to measure:</strong> {{2–4 short steps}}. {{fit note only if the supplier or reviews support it}}</p>
+
+<h2>{{"Care" / "Installation" / "In the box"}}</h2>
+<p>{{care, installation or contents}}</p>
+
+<!-- FAQ: optional, 3–5 real buyer questions -->
+<h2>{{e.g. "Questions about this laminate flooring"}}</h2>
+<p><strong>{{question}}</strong><br>{{answer}}</p>
+
+<p>{{one natural internal link, e.g. "See the full <a href=\"/collections/laminate-flooring\">laminate flooring range</a>."}}</p>

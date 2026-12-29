@@ -1,0 +1,304 @@
+#!/usr/bin/env python3
+"""Validate optimized.json against the product-seo-optimizer rules.
+
+Usage:
+    python3 scripts/check_listing.py optimized.json [--json report.json]
+
+Checks each product for Rank Math-style on-page SEO, Google Merchant Center
+basics, extra sections and image names / alt text, then compares products with
+each other (duplicate focus keywords, handles, image names and look-alike
+descriptions). Prints FAIL / WARN lines and exits 1 if anything FAILs.
+Python 3.8+, no dependencies.
+"""
+import argparse
+import html
+import json
+import re
+import sys
+from html.parser import HTMLParser
+
+PROMO_WORDS = ["free shipping", "free delivery", "sale", "best price", "cheapest",
+               "buy now", "limited time", "discount", "% off", "best seller", "#1"]
+GENERIC_BRANDS = {"generic", "n/a", "na", "none", "unbranded", "no brand", "oem"}
+FILLER = ["high-quality", "high quality", "premium quality", "must-have", "elevate",
+          "game-changer", "perfect for everyone", "look no further"]
+HANDLE_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+FILE_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*\.(jpe?g|png|webp|gif|avif)$")
+
+
+class _Text(HTMLParser):
+    """Collects plain text, headings, paragraphs and links from description HTML."""
+
+    def __init__(self):
+        super().__init__()
+        self.parts, self.headings, self.paragraphs, self.links = [], [], [], []
+        self._tag_stack, self._buf = [], []
+
+    def handle_starttag(self, tag, attrs):
+        self._tag_stack.append(tag)
+        if tag in ("h1", "h2", "h3", "h4", "p", "li", "td", "th"):
+            self._buf = []
+        if tag == "a":
+            self.links.append(dict(attrs).get("href", ""))
+        if tag in ("br",):
+            self.parts.append(" ")
+
+    def handle_endtag(self, tag):
+        text = " ".join("".join(self._buf).split())
+        if tag in ("h1", "h2", "h3", "h4"):
+            self.headings.append(text)
+        elif tag == "p":
+            self.paragraphs.append(text)
+        if tag in ("h1", "h2", "h3", "h4", "p", "li", "td", "th"):
+            self.parts.append(" ")
+        if self._tag_stack and self._tag_stack[-1] == tag:
+            self._tag_stack.pop()
+
+    def handle_data(self, data):
+        self.parts.append(data)
+        self._buf.append(data)
+
+    def text(self):
+        return " ".join(html.unescape("".join(self.parts)).split())
+
+
+def words(text):
+    return re.findall(r"[\w'’²°%-]+", text.lower())
+
+
+def kw_pattern(kw):
+    tokens = [re.escape(t) for t in kw.lower().split()]
+    return re.compile(r"(?<![\w-])" + r"\s+".join(tokens) + r"s?(?![\w-])", re.I)
+
+
+def contains(text, kw):
+    return bool(kw) and bool(kw_pattern(kw).search(text or ""))
+
+
+def shingles(text, n=5):
+    w = words(text)
+    return {" ".join(w[i:i + n]) for i in range(max(0, len(w) - n + 1))}
+
+
+def check_product(p, out):
+    seo = p.get("seo", {}) or {}
+    kw = (seo.get("focus_keyword") or "").strip()
+    name = p.get("handle") or p.get("title") or "?"
+
+    def fail(msg):
+        out.append(("FAIL", name, msg))
+
+    def warn(msg):
+        out.append(("WARN", name, msg))
+
+    # ---- Title (= GMC title)
+    title = p.get("title", "") or ""
+    if not title:
+        fail("title is empty")
+    if len(title) > 150:
+        fail(f"title is {len(title)} chars (GMC max 150)")
+    low = title.lower()
+    for w in PROMO_WORDS:
+        if w in low:
+            fail(f"title contains promo text '{w}'")
+    if re.search(r"\b[A-Z]{4,}\b", title) and not re.search(r"\b(AC\d|LED|USB|UKCA|IP\d\d)\b", title):
+        warn("title has a word in ALL CAPS")
+    if kw and not contains(title, kw) and not all(t in low for t in kw.lower().split()):
+        warn("focus keyword words not all present in product title")
+
+    # ---- Focus keyword
+    if not kw:
+        fail("no focus keyword")
+    elif not 2 <= len(kw.split()) <= 6:
+        warn(f"focus keyword '{kw}' has {len(kw.split())} words (aim 2-5)")
+
+    # ---- SEO title
+    st = seo.get("seo_title", "") or ""
+    if not st:
+        fail("SEO title is empty")
+    else:
+        if len(st) > 60:
+            warn(f"SEO title is {len(st)} chars (aim <=60)")
+        m = kw_pattern(kw).search(st) if kw else None
+        if kw and not m:
+            fail("focus keyword missing from SEO title")
+        elif m and m.start() > len(st) / 2:
+            warn("focus keyword is not in the first half of the SEO title")
+
+    # ---- Meta description
+    md = seo.get("meta_description", "") or ""
+    if not md:
+        fail("meta description is empty")
+    else:
+        if not 120 <= len(md) <= 160:
+            warn(f"meta description is {len(md)} chars (aim 120-160)")
+        if kw and not contains(md, kw):
+            fail("focus keyword missing from meta description")
+        elif kw and len(kw_pattern(kw).findall(md)) > 1:
+            warn("focus keyword repeated in meta description")
+
+    # ---- Handle
+    h = p.get("handle", "") or ""
+    if not HANDLE_RE.match(h):
+        fail(f"handle '{h}' must be lower case letters/digits joined by hyphens")
+    if len(h) > 60:
+        warn(f"handle is {len(h)} chars (keep <=60 so the URL stays <=75)")
+    if kw and not all(t in h.split("-") or t.rstrip("s") in h.split("-") for t in words(kw)):
+        fail("focus keyword missing from handle")
+
+    # ---- Description
+    parser = _Text()
+    parser.feed(p.get("description_html", "") or "")
+    text = parser.text()
+    wl = words(text)
+    n = len(wl)
+    if n < 200:
+        fail(f"description has {n} words (min 200)")
+    if len(text) > 5000:
+        fail(f"description plain text is {len(text)} chars (GMC max 5,000)")
+    if kw and n:
+        m = kw_pattern(kw).search(text)
+        if not m:
+            fail("focus keyword missing from description")
+        else:
+            pos_words = len(words(text[:m.start()]))
+            if pos_words > max(1, n * 0.10):
+                fail("focus keyword not in the first 10% of the description")
+            count = len(kw_pattern(kw).findall(text))
+            density = count / n * 100
+            if density > 2.5:
+                fail(f"keyword density {density:.1f}% (max 2.5%)")
+            elif not 1.0 <= density <= 1.5:
+                warn(f"keyword density {density:.1f}% ({count}x in {n} words; aim 1-1.5%)")
+        if not any(contains(hd, kw) for hd in parser.headings):
+            warn("focus keyword not in any subheading")
+    for sk in seo.get("secondary_keywords", []) or []:
+        if not contains(text, sk):
+            warn(f"secondary keyword '{sk}' not in description")
+    if n > 300 and len(parser.headings) < n // 200:
+        warn("few subheadings for the length (aim one every ~150 words)")
+    for para in parser.paragraphs:
+        pw = len(words(para))
+        if pw > 60:
+            warn(f"paragraph of {pw} words (aim <=60): '{para[:50]}...'")
+    tl = text.lower()
+    for w in FILLER:
+        if w in tl:
+            warn(f"filler phrase '{w}' — replace with a specific fact")
+    if re.search(r"[£$€]\s?\d", text):
+        warn("description mentions a price (GMC: keep prices out)")
+    for link in parser.links:
+        if re.match(r"https?://", link or ""):
+            warn(f"external link in description: {link}")
+    if not parser.links:
+        warn("no internal link to a collection or related product")
+
+    # ---- Bullets / specs
+    hl = p.get("product_highlights", []) or []
+    if not 4 <= len(hl) <= 6:
+        warn(f"{len(hl)} bullets (aim 4-6)")
+    for b in hl:
+        if len(b) > 150:
+            fail(f"bullet over 150 chars: '{b[:40]}...'")
+    if not p.get("product_details"):
+        warn("no specifications (product_details)")
+
+    # ---- GMC basics
+    g = p.get("gmc", {}) or {}
+    brand = (g.get("brand") or p.get("vendor") or "").strip()
+    if not brand or brand.lower() in GENERIC_BRANDS:
+        fail(f"brand '{brand}' is empty or generic")
+    if not (g.get("gtin") or g.get("mpn") or str(g.get("identifier_exists", "")).lower() == "no"):
+        fail("needs a real GTIN, an MPN, or identifier_exists = no")
+    if not (p.get("google_product_category") or {}).get("path") and not (p.get("google_product_category") or {}).get("id"):
+        warn("no Google product category")
+    missing = (p.get("gmc_audit") or {}).get("missing") or []
+    if missing:
+        warn("GMC fields still missing: " + ", ".join(missing))
+    for v in p.get("variants", []) or []:
+        if not v.get("sku"):
+            fail("a variant has no SKU")
+        if not v.get("price"):
+            fail(f"variant {v.get('sku', '?')} has no price")
+
+    # ---- Images
+    imgs = p.get("images", []) or []
+    if len(imgs) < 4:
+        warn(f"{len(imgs)} images (Rank Math recommends >=4)")
+    for i, im in enumerate(sorted(imgs, key=lambda x: x.get("position", 99))):
+        fn = im.get("filename", "") or ""
+        alt = (im.get("alt") or "").strip()
+        tag = f"image {im.get('position', i + 1)}"
+        if not FILE_RE.match(fn):
+            fail(f"{tag}: file name '{fn}' must be lower-case-hyphenated with an image extension")
+        stem = fn.rsplit(".", 1)[0]
+        if len(stem) > 60:
+            warn(f"{tag}: file name is {len(stem)} chars before the extension (aim <=60)")
+        old = im.get("old_filename") or ""
+        if old and "." in old and "." in fn:
+            oe, ne = old.rsplit(".", 1)[1].lower(), fn.rsplit(".", 1)[1].lower()
+            if oe.replace("jpeg", "jpg") != ne.replace("jpeg", "jpg"):
+                fail(f"{tag}: extension changed from .{oe} to .{ne} (Shopify keeps the original)")
+        if not alt:
+            fail(f"{tag}: alt text is empty")
+        elif len(alt) > 125:
+            warn(f"{tag}: alt text is {len(alt)} chars (aim <=125)")
+        if re.match(r"(image|picture|photo) of\b", alt.lower()):
+            warn(f"{tag}: alt starts with '{alt.split()[0]} of' — describe the scene instead")
+        if any(w in alt.lower() for w in PROMO_WORDS):
+            warn(f"{tag}: alt text has promo words")
+        if i == 0 and kw and not contains(alt, kw) and not all(t in alt.lower() for t in words(kw)):
+            fail("main image alt text does not contain the focus keyword")
+    return kw, h, text, [im.get("filename", "") for im in imgs]
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("file")
+    ap.add_argument("--json", help="also write the findings to this JSON file")
+    ap.add_argument("--similarity", type=float, default=0.30,
+                    help="warn when two descriptions share more than this share of 5-word sequences")
+    a = ap.parse_args()
+    data = json.load(open(a.file, encoding="utf-8"))
+    products = data.get("products", data if isinstance(data, list) else [])
+    out, seen = [], []
+    for p in products:
+        seen.append((p.get("handle") or p.get("title") or "?",) + check_product(p, out))
+
+    def dupes(idx, label):
+        bucket = {}
+        for row in seen:
+            vals = row[idx] if isinstance(row[idx], list) else [row[idx]]
+            for v in vals:
+                if v:
+                    bucket.setdefault(v.lower(), []).append(row[0])
+        for v, names in bucket.items():
+            if len(names) > 1:
+                out.append(("FAIL", ", ".join(sorted(set(names))), f"duplicate {label} '{v}'"))
+
+    dupes(1, "focus keyword")
+    dupes(2, "handle")
+    dupes(4, "image file name")
+    sh = [(row[0], shingles(row[3])) for row in seen]
+    for i in range(len(sh)):
+        for j in range(i + 1, len(sh)):
+            a_, b_ = sh[i][1], sh[j][1]
+            if a_ and b_:
+                jac = len(a_ & b_) / len(a_ | b_)
+                if jac > a.similarity:
+                    out.append(("FAIL" if jac > 0.5 else "WARN", f"{sh[i][0]} / {sh[j][0]}",
+                                f"descriptions look alike ({jac:.0%} shared 5-word sequences) — rewrite one"))
+
+    fails = sum(1 for s, _, _ in out if s == "FAIL")
+    warns = len(out) - fails
+    for sev, who, msg in sorted(out, key=lambda r: (r[1], r[0])):
+        print(f"{sev:4}  {who}: {msg}")
+    print(f"\n{len(products)} product(s) checked: {fails} FAIL, {warns} WARN")
+    if a.json:
+        json.dump([{"severity": s, "product": w, "message": m} for s, w, m in out],
+                  open(a.json, "w", encoding="utf-8"), indent=2, ensure_ascii=False)
+    sys.exit(1 if fails else 0)
+
+
+if __name__ == "__main__":
+    main()
