@@ -40,7 +40,7 @@ Goal: every product leaves the run with a clean main image and ideally 4+ galler
 - Log what you searched in `images_search` for every product that still ends up short of images, so the owner sees the effort and the reason.
 
 ### 0.4 When a product is short of images
-- **No legally usable main image at all** → flag the product ("owner to supply own photo"), but still finish everything else for it (copy, SEO, variants, GMC fields). It uploads as a draft without that image, or with the gallery images you did find.
+- **No legally usable main image at all** → mark the product **pending** with a `type: image` entry (reason + what was searched; SKILL.md §5), but still finish everything else for it (copy, SEO, variants, GMC fields). It uploads as a draft without that image, or with the gallery images you did find.
 - **A usable main image but fewer than 4 total** → not a blocker; add what you found, note the count.
 - **A variant without its own image** → use the closest clean image of that exact variant from steps 1–4; if none exists, the variant uses the main image and the report notes it.
 

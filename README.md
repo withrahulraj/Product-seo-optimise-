@@ -18,7 +18,7 @@ Give it a **products file** and a **Shopify store**. For every product it:
 - Gives every image an **SEO file name**, a readable **image title** and real **alt text**.
 - Validates everything with a checker script and hands back a short report.
 
-**It runs end to end on its own.** Missing or conflicting specs are resolved from several sources and saved with a **confidence level** (high / medium / low) and the sources; low-confidence values never appear in the listing as facts. Missing images are found by searching the supplier pack, the factory original (reverse image search), other suppliers of the identical product and genuinely license-free sources. Only truly unresolvable items — no legally usable image after a full search, or a field with no evidence at all — come back to you in the report's **Unresolved** list.
+**It runs end to end on its own.** Missing or conflicting specs are resolved from several sources and saved with a **confidence level** (high / medium / low) and the sources; low-confidence values never appear in the listing as facts. Missing images are found by searching the supplier pack, the factory original (reverse image search), other suppliers of the identical product and genuinely license-free sources. Only truly unresolvable items — no legally usable image after a full search, or a field with no evidence at all — are marked **`pending`** — the product stays a draft tagged `pending` (filter it in Shopify Admin) and is listed in `pending.csv` with the reason and what was searched.
 
 ---
 
@@ -47,6 +47,7 @@ Safety defaults: products go in as **drafts**; existing products are only change
 | `image-rename-map.csv` | Every image: source, what was cleaned, old name → new name, title, alt text, size |
 | `*.webp` | The prepared images (when processed locally) |
 | `seo-report.md` | Focus keyword, SEO score, GMC status and upload result per product, plus what you still need to add |
+| `pending.csv` | Every pending item (no legal image / no evidence for a required field), with reason and what was searched |
 | `shopify-import.csv` | Only if nothing could be uploaded |
 
 ## Repository layout
@@ -65,7 +66,8 @@ product-seo-optimizer/
 ├── templates/
 │   ├── optimized-listing.html         # Description layout
 │   ├── seo-fields-checklist.md        # Per-product pass/fail sheet
-│   └── image-rename-map.csv           # Image source, cleaning, rename, title and alt-text log
+│   ├── image-rename-map.csv           # Image source, cleaning, rename, title and alt-text log
+│   └── pending.csv                    # Pending items (no legal image / no evidence)
 ├── examples/
 │   └── optimized-product.example.json # Record format (example data)
 └── scripts/
@@ -92,7 +94,7 @@ It pads to a square, scales down (never up), saves WebP (quality 82; lossless fo
 python3 scripts/check_listing.py optimized.json --json findings.json
 ```
 
-It flags: looked-up values without a confidence level or sources, low-confidence values shown in the listing, products with no images and no search log, license-free images used as the main image, duplicate or malformed SKUs, missing option values or variant images, vague option values ("as picture"), non-WebP images, images under 500/800 px, missing image titles, supplier-code file names, missing focus keyword in SEO title / meta description / handle / first 10% of the description / main image alt, keyword density outside 1–1.5% (fail above 2.5%), descriptions under 200 words, long paragraphs, field lengths (title 150, SEO title 60, meta 120–160, handle 60), GMC basics (brand, GTIN/MPN/identifier_exists, category, variant SKU/price), image file names and alt text, and — across products — duplicate focus keywords, handles, image names and look-alike descriptions.
+It flags: missing or inconsistent `listing_status` / `pending` entries, looked-up values without a confidence level or sources, low-confidence values shown in the listing, products with no images and no search log, license-free images used as the main image, duplicate or malformed SKUs, missing option values or variant images, vague option values ("as picture"), non-WebP images, images under 500/800 px, missing image titles, supplier-code file names, missing focus keyword in SEO title / meta description / handle / first 10% of the description / main image alt, keyword density outside 1–1.5% (fail above 2.5%), descriptions under 200 words, long paragraphs, field lengths (title 150, SEO title 60, meta 120–160, handle 60), GMC basics (brand, GTIN/MPN/identifier_exists, category, variant SKU/price), image file names and alt text, and — across products — duplicate focus keywords, handles, image names and look-alike descriptions.
 
 ## Before you publish
 

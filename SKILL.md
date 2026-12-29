@@ -25,7 +25,7 @@ product-finder  ──►  product-seo-optimizer  ──►  store (drafts)  ─
 - Do not stop mid-run to ask about missing data, conflicting specs or missing images. Resolve them yourself with the methods in Step 3 and Step 7: search several sources, weigh the evidence, decide, and record how sure you are.
 - The only planned stops are safety stops: before overwriting live products in `update` mode (Step 1) and before publishing live. Everything else keeps moving.
 - A product with one unresolved item is still finished in every other way (copy, SEO, variants, GMC, the images you did find) and uploaded as a draft.
-- At the end, the report's **Unresolved** list holds only what truly could not be resolved: a product with no legally usable image after a full search, or a field with zero supporting evidence. Aim to keep that list as short as honest work allows.
+- Whatever truly cannot be resolved is marked **`pending`** — never left silently blank and never dropped. Only two things become pending: a product with no legally usable image after a full search, and a required field with zero supporting evidence. Aim to keep the pending list as short as honest work allows. (Status rules: §5.)
 - Being independent never means guessing: every looked-up value carries a confidence level and its sources, and low-confidence values stay out of what shoppers and Google see.
 
 Read this whole file before you start. The `references/` folder holds the detail:
@@ -42,6 +42,7 @@ Read this whole file before you start. The `references/` folder holds the detail
 | `templates/optimized-listing.html` | The description layout you fill per product |
 | `templates/seo-fields-checklist.md` | The per-product pass/fail sheet |
 | `templates/image-rename-map.csv` | Old file name → new file name → alt text, per image |
+| `templates/pending.csv` | The pending list: items that could not be resolved, with reason and what was searched |
 | `examples/optimized-product.example.json` | The record format you produce for every product (`optimized.json`) |
 | `scripts/check_listing.py` | Validates `optimized.json` against the SEO, GMC, variant and image rules and flags look-alike copy (Python 3, no dependencies) |
 | `scripts/prepare_images.py` | Squares, resizes and converts cleaned images to WebP with their new SEO file names (Python 3 + Pillow) |
@@ -165,12 +166,12 @@ Fill `templates/image-rename-map.csv` for every image (source, cleaning done, ol
 1. Build `optimized.json` (format: `examples/optimized-product.example.json`).
 2. If you can run Python: `python3 scripts/check_listing.py optimized.json` — fix every `FAIL`, review every `WARN` (lengths, keyword placement and density, handle, missing GMC fields, alt text, image names, look-alike descriptions between products).
 3. Read three random listings out loud in your head. If two sound alike, rewrite one.
-4. Go through every open item once more: can another source, another search wording or a reverse image search close it? Close what you can; only then put it in Unresolved.
+4. Go through every open item once more: can another source, another search wording or a reverse image search close it? Close what you can; only then mark it `pending` (§5).
 5. Check facts against the source record once more: nothing invented, nothing lost, every looked-up value has its confidence and sources.
 
 ### Step 9 — Upload and read back
 Follow `references/shopify-upload.md` §3–§8:
-1. Upload one product first with `productSet` (status `DRAFT`): title, handle, descriptionHtml, vendor, productType, tags, category, SEO title/description, options, variants (SKU, price, barcode, cost, weight), images with new file names and alt text, GMC metafields.
+1. Upload one product first with `productSet` (status `DRAFT`; pending products also get the `pending` tags from §5): title, handle, descriptionHtml, vendor, productType, tags, category, SEO title/description, options, variants (SKU, price, barcode, cost, weight), images with new file names and alt text, GMC metafields.
 2. Read it back (query the product) and compare every field with `optimized.json`. Fix the method if anything is off, then do the rest in small batches.
 3. Images in `update` mode: alt text and a same-extension rename can be changed in place with `fileUpdate` once each file is `READY`. Cleaned or WebP versions are new files: upload them, attach them in the same order and to the same variants, then detach the old files — this replaces live images, so list them and get the owner's yes first.
 4. If you have no write access, export `shopify-import.csv` (columns as product-finder's `references/export-formats.md` §1, with the new copy, SEO fields and alt text) for the owner to import as drafts.
@@ -185,11 +186,12 @@ Hand over:
    - Table: product, focus keyword, SEO score, GMC status (ready / missing X), variants fixed (count, SKUs changed), images cleaned/converted, uploaded (draft id) or not.
    - Values you resolved yourself: field, value, confidence, sources (high ones in one line; medium ones listed so the owner can glance at them; low ones kept out of the listing).
    - Images: products where you found clean images and where (supplier pack, factory original, other supplier…).
-   - **Unresolved** (keep it short and honest): products with no legally usable main image after a full search (with what was searched), and fields with zero evidence.
+   - **Pending** (keep it short and honest): every product with `listing_status: pending`, each pending item (image or field), the reason and what was searched.
    - What the owner must add before publishing: missing specs, GTINs, brand, own photos, store policies.
    - In `update` mode: before/after of title, SEO title, meta description per product.
    - Anything skipped and why.
-4. `shopify-import.csv` — only if nothing was uploaded.
+4. `pending.csv` — one row per pending item: `handle, sku, type (image|field), field, reason, searched, next_step`. Empty (header only) when nothing is pending.
+5. `shopify-import.csv` — only if nothing was uploaded.
 
 ---
 
@@ -199,7 +201,7 @@ Hand over:
 
 **Variants**: one variant per real combination · unique SKU per variant (run + store) · shared `item_group_id` · price, image and attributes on every variant · missing data looked up and sourced, never guessed.
 
-**Independence**: finish the run without mid-run questions · resolve gaps from evidence · confidence on every looked-up value · Unresolved = only no legal image or no evidence.
+**Independence**: finish the run without mid-run questions · resolve gaps from evidence · confidence on every looked-up value · `pending` = only no legal image or no evidence, always marked, never silent.
 
 **Images**: search the full source ladder first · right product and variant · source marks removed, product untouched · square, ≥1500 px where possible · WebP · SEO file name, title and alt text on every image.
 
@@ -209,13 +211,41 @@ Hand over:
 
 ---
 
-## 5. Things you must not do
+## 5. Pending status — how unresolved items are marked
+
+Every product in `optimized.json` carries `listing_status`:
+- **`ready`** — nothing open; the draft can be reviewed and published.
+- **`pending`** — at least one item could not be resolved after the full search. Everything else about the product is still finished.
+
+And a `pending` list (empty when ready), one entry per open item:
+
+```json
+"listing_status": "pending",
+"pending": [
+  {"type": "image", "field": "main image", "reason": "no legally usable image: supplier and factory images carry a competitor's logo; no clean original found",
+   "searched": ["supplier image pack", "reverse image search (Google Lens, 1688)", "CJdropshipping, Zendrop catalogues", "model number search"],
+   "next_step": "owner to supply own photo"},
+  {"type": "field", "field": "material", "reason": "no source states it; photos don't show a label",
+   "searched": ["supplier spec + spec images", "factory listing", "3 other suppliers", "reviews"],
+   "next_step": "ask supplier or check a sample"}
+]
+```
+
+Rules:
+- Only two kinds of item can be pending: **image** (no legally usable main image) and **field** (a required field — GMC-required or needed for the category — with zero evidence). Low-confidence values are **not** pending: they are kept in the record with their confidence and left out of the listing.
+- A pending field is never filled with a guess or placeholder; a pending image is never replaced with a stock, brand or competitor photo.
+- **In the store:** the product stays a draft and gets the tag `pending` plus `pending-image` and/or `pending-data`, so the owner can filter them in Shopify Admin (Products → filter by tag). Remove the tags when the item is resolved. (WooCommerce: same tags as product tags.)
+- **In the files:** every pending item appears in `pending.csv` and in the report's Pending section.
+- A later run on the same products picks up the pending ones first and tries to close them.
+
+## 6. Things you must not do
 
 - Do not publish, delete, change prices or inventory, or overwrite existing products without the owner's yes in this request.
 - Do not ask for, print or store passwords or API tokens.
 - Do not invent GTINs, specs, variants, certifications, reviews, ratings or claims.
 - Do not alter how a product looks in its images, and do not remove watermarks from, or reuse, images the store has no right to use (competitor stores, brand sites, paid stock, unknown licence).
 - Do not present a low-confidence value as fact, and do not stop the run to ask about anything Step 3 or Step 7 can resolve.
+- Do not leave an unresolved item silently blank or drop a product — mark it `pending`.
 - Do not copy supplier or competitor text or photos as final content.
 - Do not stuff keywords, repeat one template across products, or reuse a focus keyword.
 - Do not carry anything over from a previous run.

@@ -276,13 +276,33 @@ def check_product(p, out):
         if conf == "medium":
             warn(f"medium-confidence value for '{fld}' — listed in the report for the owner")
 
+    # ---- Pending status
+    status = p.get("listing_status")
+    pend = p.get("pending") or []
+    if status not in ("ready", "pending"):
+        fail("listing_status must be 'ready' or 'pending'")
+    if pend and status != "pending":
+        fail("pending items listed but listing_status is not 'pending'")
+    if status == "pending" and not pend:
+        fail("listing_status is 'pending' but the pending list is empty")
+    for it in pend:
+        if it.get("type") not in ("image", "field"):
+            fail(f"pending item '{it.get('field', '?')}' needs type 'image' or 'field'")
+        if not it.get("reason") or not it.get("searched"):
+            fail(f"pending item '{it.get('field', '?')}' needs a reason and what was searched")
+    if status == "pending":
+        tags = [t.lower() for t in (p.get("tags") or [])]
+        if "pending" not in tags:
+            warn("pending product should carry the 'pending' tag (plus pending-image / pending-data)")
+    pend_img = any(it.get("type") == "image" for it in pend)
+
     # ---- Images
     imgs = p.get("images", []) or []
     if not imgs:
-        if p.get("images_search"):
-            warn("no usable image after a logged search — flagged for the owner's own photo")
+        if pend_img:
+            warn("no usable image — marked pending for the owner's own photo")
         else:
-            fail("no images and no images_search log — run the full image search (image-standard.md §0)")
+            fail("no images and no pending image entry — run the full image search (image-standard.md §0), then mark pending if nothing is usable")
     elif len(imgs) < 4:
         warn(f"{len(imgs)} images (Rank Math recommends >=4)" + ("" if p.get("images_search") else "; log the search in images_search"))
     for i, im in enumerate(sorted(imgs, key=lambda x: x.get("position", 99))):
@@ -335,8 +355,8 @@ def check_product(p, out):
         st_ = (im.get("source_type") or "")
         if st_ == "flagged_replace":
             warn(f"{tag}: flagged for the owner to replace")
-            if not p.get("images_search"):
-                warn(f"{tag}: flagged without an images_search log — search the full source ladder first")
+            if not (p.get("images_search") or pend_img):
+                warn(f"{tag}: flagged without a logged search — search the full source ladder first, then mark pending")
         if st_ == "license_free":
             if i == 0:
                 fail(f"{tag}: license-free image used as the main image — it must show the exact product (use it in the gallery)")

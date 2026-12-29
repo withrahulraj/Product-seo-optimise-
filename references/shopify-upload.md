@@ -107,7 +107,7 @@ Variables (shape — fill from `optimized.json`):
 ```
 
 Rules:
-- `status` is always `DRAFT` unless the owner asked to publish.
+- `status` is always `DRAFT` unless the owner asked to publish. A product with `listing_status: pending` stays `DRAFT` even then, and its tags include `pending` plus `pending-image` and/or `pending-data` (SKILL.md §5).
 - `category` takes a Shopify Standard Product Taxonomy ID. Look it up: `taxonomy { categories(search: "laminate flooring", first: 5) { nodes { id fullName } } }`.
 - `files[].filename` sets the new file name on upload; the extension must match the real image type. `alt` sets the alt text.
 - A file repeated in a variant's `file` is attached to that variant (same `originalSource`).

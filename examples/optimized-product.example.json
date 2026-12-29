@@ -1,5 +1,5 @@
 {
-  "_comment": "Example only. Store, products, URLs and values are made up to show the format of optimized.json. One record per product.",
+  "_comment": "Example only. Store, products, URLs and values are made up to show the format of optimized.json. One record per product. A product that cannot be fully resolved gets listing_status 'pending' and pending entries (see SKILL.md §5).",
   "run": {
     "store": "yourstore.myshopify.com",
     "source_file": "products.json (from product-finder)",
@@ -15,6 +15,8 @@
     {
       "source_sku": "AF-LAM-012",
       "item_group_id": "AF-LAM-012",
+      "listing_status": "ready",
+      "pending": [],
       "title": "All Floorever 12mm Laminate Flooring AC4 Water Resistant Natural Oak 1.48m² Pack",
       "handle": "12mm-oak-laminate-flooring-natural",
       "vendor": "All Floorever",
@@ -325,8 +327,7 @@
             "reason": "variant needed its own SKU"
           }
         ]
-      },
-      "unresolved": []
+      }
     }
   ]
 }

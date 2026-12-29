@@ -61,7 +61,7 @@ Count only **independent** sources (two listings copying the same factory text a
 | **high** | The supplier's own spec or spec image states it, or 3+ independent sources agree and none disagree | Use it everywhere: specs, copy, variant attributes, GMC |
 | **medium** | 2 independent sources agree, or most agree with a minor conflict (e.g. 55% vs 60% linen), or the photos clearly show it (care label, tape measure) | Use it in the listing and GMC; mark it in the report so the owner can glance at it. For a minor numeric conflict, use the supplier's value or the more conservative one |
 | **low** | Only one non-supplier source, or inferred from looks alone | Keep it in `optimized.json` and the report with its sources, but **leave it out of the buyer-facing copy, specs and GMC attributes** — a guess must never read as a fact to a shopper or to Google |
-| none | No source at all after the search above | Leave empty; it goes in "Unresolved" |
+| none | No source at all after the search above | Leave the value empty and mark it **pending** (SKILL.md §5) if the field is required; optional fields are simply omitted |
 
 If sources truly conflict and nothing tips the balance, use what the supplier states (that is what ships), mark it **medium**, and record the conflict.
 
