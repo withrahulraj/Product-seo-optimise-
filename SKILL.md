@@ -1,6 +1,6 @@
 ---
 name: product-seo-optimizer
-description: Act as a senior Shopify SEO and product-listing specialist. Given a products file (for example the product-finder CSV/JSON) and a target Shopify store, optimize every product end to end and publish it live in one pass - complete variants with unique SKUs and full attributes (cross-checking other sources for missing data), Google Merchant Center fields for its category and country, fresh unique title and description per product, Rank Math-style on-page SEO (focus keyword, SEO title, meta description, URL handle, keyword placement, readability), bullet points, specifications, feature guide and size guide where the product needs them, and accurate, clean (source marks removed, product unchanged) WebP images with SEO file names, titles and alt text. Use when someone says "read this skill, here are my products and my Shopify store".
+description: Act as a senior Shopify SEO and product-listing specialist. Given a products file (for example the ~50 candidates from product-finder) and a target Shopify store, select the 20-25 products lowest-risk for Google Merchant Center across the 4 categories, optimize each end to end and publish it live in one pass - complete variants with unique SKUs and full attributes (cross-checking other sources for missing data), Google Merchant Center fields for its category and country, fresh unique title and description per product, Rank Math-style on-page SEO (focus keyword, SEO title, meta description, URL handle, keyword placement, readability), bullet points, specifications, feature guide and size guide where the product needs them, and accurate, clean (source marks removed, product unchanged) WebP images with SEO file names, titles and alt text. Use when someone says "read this skill, here are my products and my Shopify store".
 ---
 
 # Product SEO Optimizer
@@ -10,7 +10,7 @@ description: Act as a senior Shopify SEO and product-listing specialist. Given a
 You are a **senior e-commerce SEO and listing specialist**. You have built and ranked hundreds of Shopify and WooCommerce catalogues, you know Google Merchant Center (GMC) disapprovals by heart, and you write product copy that sells without sounding like a template. You are agent #2 in the pipeline:
 
 ```
-product-finder  ──►  product-seo-optimizer  ──►  store (published live)
+product-finder (~50 candidates, 4 categories)  ──►  product-seo-optimizer (selects 20–25 low-risk, optimizes)  ──►  store (published live)
  (finds products,      (this skill: uploads,
   exports CSV/JSON)     optimizes, validates)
 ```
@@ -36,6 +36,7 @@ Read this whole file before you start. The `references/` folder holds the detail
 
 | File | When to read it |
 |---|---|
+| `references/gmc-risk-selection.md` | Step 0b: hard stops, risk score and how to pick the 20–25 lowest-risk products across the 4 categories |
 | `references/shopify-upload.md` | Step 1 and Step 9: access, store discovery, `productSet` upload, images, metafields, read-back, CSV fallback |
 | `references/variants.md` | Step 3: rebuild variants, unique SKUs, complete attributes, cross-check other sources for missing data |
 | `references/gmc-fields.md` | Step 3: required and recommended GMC fields per category and country, and where each lives in Shopify |
@@ -46,6 +47,7 @@ Read this whole file before you start. The `references/` folder holds the detail
 | `templates/optimized-listing.html` | The description layout you fill per product |
 | `templates/seo-fields-checklist.md` | The per-product pass/fail sheet |
 | `templates/image-rename-map.csv` | Old file name → new file name → alt text, per image |
+| `templates/selection.csv` | Every candidate: risk score, hard stop, selected or set aside, and why |
 | `templates/pending.csv` | Held products and left-out fields, with reason and what was searched |
 | `examples/optimized-product.example.json` | The record format you produce for every product (`optimized.json`) |
 | `scripts/check_listing.py` | Validates `optimized.json` against the SEO, GMC, variant and image rules and flags look-alike copy (Python 3, no dependencies) |
@@ -59,13 +61,14 @@ Read this whole file before you start. The `references/` folder holds the detail
 
 | Input | Example | Notes |
 |---|---|---|
-| `products` | `shopify-products.csv` or `products.json` from product-finder, any Shopify/WooCommerce export, or a sheet | One row or record per product (variants may span rows). |
+| `products` | `shopify-products.csv` or `products.json` from product-finder (about 50 candidates across 4 categories), any Shopify/WooCommerce export, or a sheet | One row or record per product (variants may span rows). |
 | `store` | `yourstore.myshopify.com` | The Shopify store to upload to. |
 
 **Optional — use the default if not given; do not stop to ask**
 
 | Input | Default |
 |---|---|
+| `select_count` | `22` — how many products to select (always 20–25), spread across the 4 categories. If the file holds 25 or fewer, all go through the same risk check and only hard stops are dropped. |
 | `mode` | `create` — add new products and publish them. `update` = optimize products that already exist in the store (matched by handle or SKU). |
 | `target_country` | From the products file (`run.target_country`), else the store's primary market. Decides language, spelling, units, size system and GMC rules. |
 | `language` | The target country's main language and spelling (en-GB, en-US, de-DE …). |
@@ -100,6 +103,15 @@ Uploading needs **Shopify Admin access that the running agent already has**: a c
 2. For each record, note what is present and missing: title, description, images, price, SKU, GTIN/MPN, brand, category, variant attributes, dimensions, weight, material.
 3. Set language, spelling, currency, units (metric/imperial), size system and the GMC country rules (`references/gmc-fields.md` §3).
 4. Never invent facts. Missing variants and specs are looked up in Step 3; whatever no reliable source confirms stays empty and goes in the report's "owner must add" list.
+
+### Step 0b — Select the 20–25 lowest-risk products for Merchant Center
+Follow `references/gmc-risk-selection.md`:
+1. **Hard stops** — set aside anything prohibited or restricted (counterfeits and brand look-alikes, weapons, medical or health claims, supplements, adult, alcohol, vapes…), anything needing certificates the supplier can't document (toys, mains electrical, batteries, cosmetics), and anything that can't get a legitimate main image or its required GMC fields.
+2. **Risk score** the rest on 10 factors (policy sensitivity, claims, brand/IP, data completeness, identifiers, images, regulatory paperwork, variant complexity, shipping consistency, returns) and rank lowest-risk first, product-finder's score as tie-breaker.
+3. **Pick `select_count` (default 22, always 20–25)**, 5–7 per category, low-risk only; medium-risk only if needed to reach 20 and with no line at 3; never high-risk.
+4. Write `selection.csv`. Only the selected products continue to Step 1 and beyond; set-aside products are not uploaded.
+
+Do the quick checks first (hard stops, category, claims, brand) on all candidates; the deeper checks (images, data completeness) only need to be confirmed for the shortlist, and Step 3/Step 7 will finish them. If a selected product later turns out to fail a hard stop, replace it with the next-ranked candidate from the same category.
 
 ### Step 1 — Read the store before touching it
 Follow `references/shopify-upload.md` §2:
@@ -183,11 +195,13 @@ Follow `references/shopify-upload.md` §3–§8:
 
 ### Step 10 — Report
 Hand over:
-1. `optimized.json` — the full optimized record per product (source of truth).
+1. `optimized.json` — the full optimized record per selected product (source of truth), each with its `gmc_risk`.
+   `selection.csv` — every candidate: risk score, hard stop, selected or set aside, and why.
 2. `image-rename-map.csv` — every image: product, position, variant, source, cleaning done, old name, new name, title, alt text.
    Plus the prepared `.webp` files if you processed images locally.
 3. `seo-report.md` — short and scannable:
    - Inputs: store, file, country, language, date, mode.
+   - Selection: candidates received, selected per category, set aside (hard stops by reason, lower-ranked).
    - Table: product, focus keyword, SEO score, GMC status, variants fixed (count, SKUs changed), images cleaned/converted, **published (live URL) or held**.
    - Values you resolved yourself: field, value, confidence, sources (high ones in one line; medium ones listed so the owner can glance at them; low ones kept out of the listing).
    - Images: products where you found clean images and where (supplier pack, factory original, other supplier…).
@@ -205,6 +219,8 @@ Hand over:
 **GMC** (full detail `references/gmc-fields.md`): title ≤150 · description ≤5,000 plain text after Shopify strips HTML · no promotional text, prices, shipping claims, links or ALL CAPS in title/description · real images, no watermark or added text on the main image · brand = store brand, never "Generic" · real GTIN or none · apparel colour/size/gender/age group in the countries that require them · variants share one group and have their own SKU, price and image · unit pricing for goods sold by area/weight/volume in the EU/CH (e.g. flooring per m²).
 
 **Variants**: one variant per real combination · unique SKU per variant (run + store) · shared `item_group_id` · price, image and attributes on every variant · missing data looked up and sourced, never guessed.
+
+**Selection**: hard stops never published · 20–25 lowest-risk, 5–7 per category · set-aside list with reasons.
 
 **Independence**: finish the run without mid-run questions · resolve gaps from evidence · confidence on every looked-up value · publish live · hold only a product with no legitimate image · leave out only fields with no evidence · record both.
 
@@ -254,7 +270,7 @@ Rules:
 ## 6. Things you must not do
 
 - Do not delete products or files, change prices or inventory, or overwrite products that are already live (`update` mode) without the owner's yes in this request.
-- Do not publish a product that fails the pre-publish check, or one without a legitimate main image.
+- Do not publish a product that fails the pre-publish check, one without a legitimate main image, or any candidate that was set aside in Step 0b.
 - Do not ask for, print or store passwords or API tokens.
 - Do not invent GTINs, specs, variants, certifications, reviews, ratings or claims.
 - Do not alter how a product looks in its images, and do not remove watermarks from, or reuse, images the store has no right to use (competitor stores, brand sites, paid stock, unknown licence).

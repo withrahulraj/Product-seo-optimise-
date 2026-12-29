@@ -1,0 +1,6 @@
+rank,source_sku,title,category,risk_total,risk_level,hard_stop,top_risks,finder_score,decision,reason
+1,AF-LAM-012,12mm Oak Laminate Flooring Natural,Laminate Flooring,3,low,,images 1; data 1; shipping 1,44,selected,lowest risk in category; all GMC fields confirmed
+2,AF-RUG-004,Washable Low-Pile Runner Rug,Rugs,4,low,,variants 2; data 1; returns 1,41,selected,simple sizes; clean factory images
+23,AF-LED-019,Battery LED Strip for Stairs,Lighting,13,medium,,regulatory 3; claims 2; data 2,45,set_aside,needs CE/UKCA and battery documents the supplier can't show
+31,AF-MAT-008,Anti-Fatigue Mat Relieves Back Pain,Mats,—,high,medical claim,claims 3,39,set_aside,sold on a health claim (restricted)
+37,AF-TIL-015,Designer-Style Marble Tile Stickers,Tile Stickers,—,high,brand look-alike,brand/IP 3,42,set_aside,listing copies a known brand's pattern and name

@@ -6,7 +6,7 @@ An agent skill that turns any AI agent into a **senior Shopify SEO and listing s
 product-finder  ──►  product-seo-optimizer  ──►  your Shopify store (published live)
 ```
 
-Give it a **products file** and a **Shopify store**. For every product it:
+Give it a **products file** (product-finder's ~50 candidates across 4 categories) and a **Shopify store**. It first **selects the 20–25 products lowest-risk for Google Merchant Center** — hard stops (prohibited/restricted items, health claims, brand look-alikes, undocumented certificates) are set aside and the rest are risk-scored and balanced 5–7 per category. For every selected product it:
 
 - **Uploads and publishes it live** in one pass (Shopify GraphQL Admin API: `productSet` + `publishablePublish` to every sales channel).
 - **Fixes the variants**: one variant per real colour/size combination, a **unique SKU** for each (no more duplicate SKUs), and full attributes (material, dimensions…). Missing data is **looked up from other sources** (supplier spec sheets, factory listing, other sellers of the identical product) and recorded — never guessed.
@@ -30,7 +30,7 @@ Point your agent at this repository and say:
 > Products: **products.json** (or the product-finder CSV)
 > Store: **yourstore.myshopify.com**
 
-Optional: `mode: update` (optimize products already in the store), `target country: GB`, `language: en-GB`, `store brand: YourBrand`, `publish: draft` (default is live), `woocommerce_rank_math: true` for a WooCommerce + Rank Math store.
+Optional: `select count: 25` (default 22, always 20–25), `mode: update` (optimize products already in the store), `target country: GB`, `language: en-GB`, `store brand: YourBrand`, `publish: draft` (default is live), `woocommerce_rank_math: true` for a WooCommerce + Rank Math store.
 
 Every run starts fresh: the agent ignores earlier runs and checks the store again.
 
@@ -43,7 +43,8 @@ Defaults: products **publish live** once they pass the pre-publish check; a prod
 
 | File | What it is |
 |---|---|
-| `optimized.json` | The full optimized record per product (source of truth) |
+| `selection.csv` | Every candidate: risk score, hard stop, selected or set aside, and why |
+| `optimized.json` | The full optimized record per selected product (source of truth) |
 | `image-rename-map.csv` | Every image: source, what was cleaned, old name → new name, title, alt text, size |
 | `*.webp` | The prepared images (when processed locally) |
 | `seo-report.md` | Focus keyword, SEO score, GMC status and upload result per product, plus what you still need to add |
@@ -57,6 +58,7 @@ product-seo-optimizer/
 ├── SKILL.md                           # The instructions the agent follows (start here)
 ├── references/
 │   ├── shopify-upload.md              # Store discovery, productSet upload, images, metafields, read-back, CSV fallback
+│   ├── gmc-risk-selection.md          # Picking the 20–25 lowest-risk products for Merchant Center
 │   ├── gmc-fields.md                  # Merchant Center fields per category and country
 │   ├── content-playbook.md            # Unique copy, titles, descriptions, bullets, specs, feature & size guides
 │   ├── seo-rank-math.md               # Keyword research + Rank Math checklist (Shopify and WooCommerce)
@@ -66,6 +68,7 @@ product-seo-optimizer/
 ├── templates/
 │   ├── optimized-listing.html         # Description layout
 │   ├── seo-fields-checklist.md        # Per-product pass/fail sheet
+│   ├── selection.csv                  # Candidate risk scores and selection decisions
 │   ├── image-rename-map.csv           # Image source, cleaning, rename, title and alt-text log
 │   └── pending.csv                    # Held products and left-out fields
 ├── examples/
@@ -94,7 +97,7 @@ It pads to a square, scales down (never up), saves WebP (quality 82; lossless fo
 python3 scripts/check_listing.py optimized.json --json findings.json
 ```
 
-It flags: a product marked ready without a legitimate main image, missing or inconsistent `listing_status` (ready / held) and `pending` entries, looked-up values without a confidence level or sources, low-confidence values shown in the listing, products with no images and no search log, license-free images used as the main image, duplicate or malformed SKUs, missing option values or variant images, vague option values ("as picture"), non-WebP images, images under 500/800 px, missing image titles, supplier-code file names, missing focus keyword in SEO title / meta description / handle / first 10% of the description / main image alt, keyword density outside 1–1.5% (fail above 2.5%), descriptions under 200 words, long paragraphs, field lengths (title 150, SEO title 60, meta 120–160, handle 60), GMC basics (brand, GTIN/MPN/identifier_exists, category, variant SKU/price), image file names and alt text, and — across products — duplicate focus keywords, handles, image names and look-alike descriptions.
+It flags: selected products with a hard stop or high risk, a product marked ready without a legitimate main image, missing or inconsistent `listing_status` (ready / held) and `pending` entries, looked-up values without a confidence level or sources, low-confidence values shown in the listing, products with no images and no search log, license-free images used as the main image, duplicate or malformed SKUs, missing option values or variant images, vague option values ("as picture"), non-WebP images, images under 500/800 px, missing image titles, supplier-code file names, missing focus keyword in SEO title / meta description / handle / first 10% of the description / main image alt, keyword density outside 1–1.5% (fail above 2.5%), descriptions under 200 words, long paragraphs, field lengths (title 150, SEO title 60, meta 120–160, handle 60), GMC basics (brand, GTIN/MPN/identifier_exists, category, variant SKU/price), image file names and alt text, and — across products — duplicate focus keywords, handles, image names and look-alike descriptions.
 
 ## After a run
 

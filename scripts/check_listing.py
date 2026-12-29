@@ -276,6 +276,19 @@ def check_product(p, out):
         if conf == "medium":
             warn(f"medium-confidence value for '{fld}' — listed in the report for the owner")
 
+    # ---- GMC risk (selection step)
+    risk = p.get("gmc_risk") or {}
+    if not risk:
+        warn("no gmc_risk record from the selection step")
+    else:
+        if risk.get("hard_stop"):
+            fail(f"selected product has a hard stop ('{risk['hard_stop']}') — it must be set aside")
+        if str(risk.get("level", "")).lower() == "high":
+            fail("high-risk product selected — set it aside")
+        lines = risk.get("lines") or {}
+        if str(risk.get("level", "")).lower() == "medium" and any(int(v) >= 3 for v in lines.values() if str(v).isdigit()):
+            fail("medium-risk product with a risk line at 3 — set it aside")
+
     # ---- Listing status: ready (publish live) or held (no legitimate main image)
     status = p.get("listing_status")
     pend = p.get("pending") or []

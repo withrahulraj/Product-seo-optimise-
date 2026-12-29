@@ -9,7 +9,9 @@
     "store_brand": "All Floorever",
     "mode": "create",
     "publish": "live",
-    "created_on": "2026-12-29"
+    "created_on": "2026-12-29",
+    "candidates_received": 50,
+    "selected": 22
   },
   "products": [
     {
@@ -17,6 +19,25 @@
       "item_group_id": "AF-LAM-012",
       "listing_status": "ready",
       "pending": [],
+      "gmc_risk": {
+        "total": 3,
+        "level": "low",
+        "hard_stop": "",
+        "lines": {
+          "policy": 0,
+          "claims": 0,
+          "brand_ip": 0,
+          "data": 1,
+          "identifiers": 0,
+          "images": 1,
+          "regulatory": 0,
+          "variants": 0,
+          "shipping": 1,
+          "returns": 0
+        },
+        "notes": "plain home category; facts-only copy; own brand with identifier_exists no",
+        "selection_rank": 1
+      },
       "title": "All Floorever 12mm Laminate Flooring AC4 Water Resistant Natural Oak 1.48m² Pack",
       "handle": "12mm-oak-laminate-flooring-natural",
       "vendor": "All Floorever",
