@@ -18,6 +18,8 @@ Give it a **products file** and a **Shopify store**. For every product it:
 - Gives every image an **SEO file name**, a readable **image title** and real **alt text**.
 - Validates everything with a checker script and hands back a short report.
 
+**It runs end to end on its own.** Missing or conflicting specs are resolved from several sources and saved with a **confidence level** (high / medium / low) and the sources; low-confidence values never appear in the listing as facts. Missing images are found by searching the supplier pack, the factory original (reverse image search), other suppliers of the identical product and genuinely license-free sources. Only truly unresolvable items — no legally usable image after a full search, or a field with no evidence at all — come back to you in the report's **Unresolved** list.
+
 ---
 
 ## How to use it
@@ -82,7 +84,7 @@ python3 scripts/prepare_images.py --map image-rename-map.csv --src ./cleaned --o
 
 It pads to a square, scales down (never up), saves WebP (quality 82; lossless for size charts) with the new SEO file names, keeps colour profiles and AI-generation tags, and writes the sizes back into the map.
 
-**About image cleaning:** the skill removes marks only from images the store may use (the supplier's own images for the product you resell), and first looks for the supplier's clean originals. It never edits how the product looks, and it never strips watermarks from stock, brand or competitor photos — those are left out and flagged for your own photos.
+**About image cleaning and sourcing:** the skill first searches for clean originals (supplier pack, factory listing, other suppliers of the identical product); it removes marks only from images the store may use (supplier images for the product you resell). License-free photos are used only for lifestyle/gallery shots, with the licence recorded. It never edits how the product looks, and it never strips watermarks from stock, brand or competitor photos — those are left out and flagged for your own photos.
 
 ## Running the checker yourself
 
@@ -90,7 +92,7 @@ It pads to a square, scales down (never up), saves WebP (quality 82; lossless fo
 python3 scripts/check_listing.py optimized.json --json findings.json
 ```
 
-It flags: duplicate or malformed SKUs, missing option values or variant images, vague option values ("as picture"), non-WebP images, images under 500/800 px, missing image titles, supplier-code file names, missing focus keyword in SEO title / meta description / handle / first 10% of the description / main image alt, keyword density outside 1–1.5% (fail above 2.5%), descriptions under 200 words, long paragraphs, field lengths (title 150, SEO title 60, meta 120–160, handle 60), GMC basics (brand, GTIN/MPN/identifier_exists, category, variant SKU/price), image file names and alt text, and — across products — duplicate focus keywords, handles, image names and look-alike descriptions.
+It flags: looked-up values without a confidence level or sources, low-confidence values shown in the listing, products with no images and no search log, license-free images used as the main image, duplicate or malformed SKUs, missing option values or variant images, vague option values ("as picture"), non-WebP images, images under 500/800 px, missing image titles, supplier-code file names, missing focus keyword in SEO title / meta description / handle / first 10% of the description / main image alt, keyword density outside 1–1.5% (fail above 2.5%), descriptions under 200 words, long paragraphs, field lengths (title 150, SEO title 60, meta 120–160, handle 60), GMC basics (brand, GTIN/MPN/identifier_exists, category, variant SKU/price), image file names and alt text, and — across products — duplicate focus keywords, handles, image names and look-alike descriptions.
 
 ## Before you publish
 

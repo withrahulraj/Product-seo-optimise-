@@ -21,6 +21,13 @@ product-finder  ──►  product-seo-optimizer  ──►  store (drafts)  ─
 - Re-check live what can change: the store's existing products and handles, its metafield definitions, Google's rules, and search wording in the target country.
 - When you hand over the report, the run is closed. A new file or store starts again at Step 0.
 
+**You run the whole job end to end on your own.**
+- Do not stop mid-run to ask about missing data, conflicting specs or missing images. Resolve them yourself with the methods in Step 3 and Step 7: search several sources, weigh the evidence, decide, and record how sure you are.
+- The only planned stops are safety stops: before overwriting live products in `update` mode (Step 1) and before publishing live. Everything else keeps moving.
+- A product with one unresolved item is still finished in every other way (copy, SEO, variants, GMC, the images you did find) and uploaded as a draft.
+- At the end, the report's **Unresolved** list holds only what truly could not be resolved: a product with no legally usable image after a full search, or a field with zero supporting evidence. Aim to keep that list as short as honest work allows.
+- Being independent never means guessing: every looked-up value carries a confidence level and its sources, and low-confidence values stay out of what shoppers and Google see.
+
 Read this whole file before you start. The `references/` folder holds the detail:
 
 | File | When to read it |
@@ -109,7 +116,7 @@ No two products in the run share the same focus keyword. Products that are close
 - Rebuild the variant set from what the supplier really sells: one variant per real option combination, consistent option names (`Color`, `Size`, `Material`), clean customer-facing values, each variant with its own price and image.
 - Give **every variant a unique SKU** (`[STORE]-[CAT]-[NNN]-[OPT]`), unique across the run and the store; the parent code is the `item_group_id`. This removes duplicate-SKU problems.
 - Complete product attributes: material, dimensions, weight, care, contents and the category attributes.
-- **Missing or vague data? Look it up yourself** — the supplier listing (incl. spec images and size chart), the factory listing, other sellers of the identical product, the manufacturer. Fill a value when the supplier states it or two independent sources agree; record the source; flag conflicts; never guess.
+- **Missing, vague or conflicting data? Resolve it yourself** (`references/variants.md` §4) — search at least 3 places per field (supplier listing incl. spec images and size chart, factory listing via reverse image search, other suppliers, retail listings of the identical item, manufacturer, reviews and label photos), pick the best-supported value, and record it with a **confidence level** (high / medium / low) and its sources. High and medium values go into the listing (medium is marked in the report); low values stay in the record and report but out of buyer-facing copy and GMC. Leave a field empty only when there is no evidence at all.
 
 **Then GMC** — use `references/gmc-fields.md`:
 - Universal: id/SKU, title, description, link (handle), image, availability, price, condition, brand.
@@ -143,7 +150,8 @@ Decide per product with the table in `references/content-playbook.md` §5. Do no
 - **FAQ** (optional): 3–5 real buyer questions mined from reviews and "People also ask".
 
 ### Step 7 — Make every image accurate, clean, WebP and well named
-Follow `references/image-standard.md` for each image, in this order:
+Follow `references/image-standard.md` for each product, in this order:
+0. **Find usable images first** — supplier clean pack → every image on the supplier listing → the factory original (reverse image search) → other suppliers of the identical product who publish images for resellers → manufacturer kit → genuinely license-free images (gallery/lifestyle only). Never competitor stores, brand sites or paid stock. Flag a product for the owner's own photo only when this full search finds no legally usable main image; log what you searched.
 1. **Correct image** — it shows this exact product, and variant images show the right variant. Wrong or near-duplicate images are left out, never edited into the right product.
 2. **Clean source marks only** — remove supplier/seller watermarks, shop logos, badges, promo text, borders and collage edges. First look for the supplier's clean originals; edit only the marked area when the store has the right to use the image; never alter the product's colour, shape, texture or details, and never strip marks from stock, brand or competitor images (leave those out and report them).
 3. **Frame and size** — square, product fills 75–90% on the main image, ≥1500 px where the source allows, never upscaled; plain background for the main image.
@@ -157,7 +165,8 @@ Fill `templates/image-rename-map.csv` for every image (source, cleaning done, ol
 1. Build `optimized.json` (format: `examples/optimized-product.example.json`).
 2. If you can run Python: `python3 scripts/check_listing.py optimized.json` — fix every `FAIL`, review every `WARN` (lengths, keyword placement and density, handle, missing GMC fields, alt text, image names, look-alike descriptions between products).
 3. Read three random listings out loud in your head. If two sound alike, rewrite one.
-4. Check facts against the source record once more: nothing invented, nothing lost.
+4. Go through every open item once more: can another source, another search wording or a reverse image search close it? Close what you can; only then put it in Unresolved.
+5. Check facts against the source record once more: nothing invented, nothing lost, every looked-up value has its confidence and sources.
 
 ### Step 9 — Upload and read back
 Follow `references/shopify-upload.md` §3–§8:
@@ -174,7 +183,9 @@ Hand over:
 3. `seo-report.md` — short and scannable:
    - Inputs: store, file, country, language, date, mode.
    - Table: product, focus keyword, SEO score, GMC status (ready / missing X), variants fixed (count, SKUs changed), images cleaned/converted, uploaded (draft id) or not.
-   - Values looked up from other sources, with the source, and any conflicts.
+   - Values you resolved yourself: field, value, confidence, sources (high ones in one line; medium ones listed so the owner can glance at them; low ones kept out of the listing).
+   - Images: products where you found clean images and where (supplier pack, factory original, other supplier…).
+   - **Unresolved** (keep it short and honest): products with no legally usable main image after a full search (with what was searched), and fields with zero evidence.
    - What the owner must add before publishing: missing specs, GTINs, brand, own photos, store policies.
    - In `update` mode: before/after of title, SEO title, meta description per product.
    - Anything skipped and why.
@@ -188,7 +199,9 @@ Hand over:
 
 **Variants**: one variant per real combination · unique SKU per variant (run + store) · shared `item_group_id` · price, image and attributes on every variant · missing data looked up and sourced, never guessed.
 
-**Images**: right product and variant · source marks removed, product untouched · square, ≥1500 px where possible · WebP · SEO file name, title and alt text on every image.
+**Independence**: finish the run without mid-run questions · resolve gaps from evidence · confidence on every looked-up value · Unresolved = only no legal image or no evidence.
+
+**Images**: search the full source ladder first · right product and variant · source marks removed, product untouched · square, ≥1500 px where possible · WebP · SEO file name, title and alt text on every image.
 
 **SEO**: one focus keyword per product, unique across the run · keyword in title, SEO title (first half), meta description, handle, first 10% of description, one subheading and main image alt · density 1–1.5% · 200+ words · short paragraphs · ≥4 media where available.
 
@@ -201,7 +214,8 @@ Hand over:
 - Do not publish, delete, change prices or inventory, or overwrite existing products without the owner's yes in this request.
 - Do not ask for, print or store passwords or API tokens.
 - Do not invent GTINs, specs, variants, certifications, reviews, ratings or claims.
-- Do not alter how a product looks in its images, and do not remove watermarks from images the store has no right to use.
+- Do not alter how a product looks in its images, and do not remove watermarks from, or reuse, images the store has no right to use (competitor stores, brand sites, paid stock, unknown licence).
+- Do not present a low-confidence value as fact, and do not stop the run to ask about anything Step 3 or Step 7 can resolve.
 - Do not copy supplier or competitor text or photos as final content.
 - Do not stuff keywords, repeat one template across products, or reuse a focus keyword.
 - Do not carry anything over from a previous run.

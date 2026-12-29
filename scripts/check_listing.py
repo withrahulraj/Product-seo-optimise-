@@ -258,13 +258,33 @@ def check_product(p, out):
         warn("variants carry different item_group_id values")
     if len(variants) > 1 and not (p.get("item_group_id") or groups):
         fail("variants need a shared item_group_id")
-    if (p.get("variants_source") or {}).get("conflicts"):
+    vs = p.get("variants_source") or {}
+    if vs.get("conflicts"):
         warn("source conflicts recorded for variant data — check before publishing")
+    shown = (text + " " + " ".join(str(d.get("value", "")) for d in (p.get("product_details") or []))).lower()
+    for lu in vs.get("looked_up") or []:
+        fld = lu.get("field", "?")
+        conf = str(lu.get("confidence", "")).lower()
+        if conf not in ("high", "medium", "low"):
+            fail(f"looked-up '{fld}' has no confidence level (high/medium/low)")
+        srcs = lu.get("sources") or ([lu["source"]] if lu.get("source") else [])
+        if not srcs:
+            fail(f"looked-up '{fld}' has no sources")
+        val = str(lu.get("value", "")).strip().lower()
+        if conf == "low" and val and len(val) > 2 and val in shown:
+            fail(f"low-confidence value for '{fld}' ('{lu.get('value')}') appears in the listing — keep it out of buyer-facing copy")
+        if conf == "medium":
+            warn(f"medium-confidence value for '{fld}' — listed in the report for the owner")
 
     # ---- Images
     imgs = p.get("images", []) or []
-    if len(imgs) < 4:
-        warn(f"{len(imgs)} images (Rank Math recommends >=4)")
+    if not imgs:
+        if p.get("images_search"):
+            warn("no usable image after a logged search — flagged for the owner's own photo")
+        else:
+            fail("no images and no images_search log — run the full image search (image-standard.md §0)")
+    elif len(imgs) < 4:
+        warn(f"{len(imgs)} images (Rank Math recommends >=4)" + ("" if p.get("images_search") else "; log the search in images_search"))
     for i, im in enumerate(sorted(imgs, key=lambda x: x.get("position", 99))):
         fn = im.get("filename", "") or ""
         alt = (im.get("alt") or "").strip()
@@ -312,8 +332,16 @@ def check_product(p, out):
                 warn(f"{tag}: {w_}x{h_} px is small (aim >=1500; flag for a larger source)")
             if i == 0 and int(w_) != int(h_):
                 warn(f"{tag}: main image is not square")
-        if (im.get("source_type") or "") == "flagged_replace":
+        st_ = (im.get("source_type") or "")
+        if st_ == "flagged_replace":
             warn(f"{tag}: flagged for the owner to replace")
+            if not p.get("images_search"):
+                warn(f"{tag}: flagged without an images_search log — search the full source ladder first")
+        if st_ == "license_free":
+            if i == 0:
+                fail(f"{tag}: license-free image used as the main image — it must show the exact product (use it in the gallery)")
+            if not (im.get("licence") and im.get("licence_url")):
+                warn(f"{tag}: license-free image without licence and licence_url")
         if "cleaning" not in im and "source_type" in im:
             warn(f"{tag}: no note of what was cleaned (write 'none needed' if nothing)")
         if i == 0 and kw and not contains(alt, kw) and not all(t in alt.lower() for t in words(kw)):

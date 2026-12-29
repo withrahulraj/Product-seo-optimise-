@@ -49,8 +49,10 @@ Secondary keywords: `________________`
 - [ ] Option names consistent; values customer-facing (no "as picture", no supplier codes)
 - [ ] Every SKU unique in the run and the store; shared item_group_id
 - [ ] Each variant has price, image and its attributes
-- [ ] Material, dimensions and category attributes filled — looked up and sourced where missing
-- [ ] Conflicting sources flagged
+- [ ] Material, dimensions and category attributes resolved from 3+ sources where missing
+- [ ] Every looked-up value has confidence (high/medium/low) and sources
+- [ ] Low-confidence values kept out of copy, specs and GMC
+- [ ] Conflicts resolved (supplier value) and recorded
 
 ## Extra sections (as needed)
 - [ ] Bullets 4–6, ≤150 chars (= product_highlight)
@@ -59,6 +61,7 @@ Secondary keywords: `________________`
 - [ ] Size guide (if sold in sizes / dimensions matter)
 
 ## Images
+- [ ] Full source search done (supplier pack → listing → factory original → other suppliers → kit → license-free gallery)
 - [ ] Every image shows this product; variant images show their variant
 - [ ] Source marks removed (watermarks, seller logos, badges, promo text, borders) — product unchanged
 - [ ] No images used from sources the store may not use

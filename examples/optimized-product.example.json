@@ -185,9 +185,9 @@
           "variant": "Natural Oak",
           "view": "close-up",
           "source_url": "https://supplier.example/img/S4d2c9e1f.jpg",
-          "source_type": "supplier_listing_cleaned",
+          "source_type": "factory_original",
           "accuracy_check": "matches product and variant",
-          "cleaning": "seller logo bottom-right cropped out",
+          "cleaning": "none needed (clean factory original found by reverse image search; supplier copy had a seller logo)",
           "old_filename": "S4d2c9e1f.jpg",
           "filename": "oak-laminate-flooring-natural-close-up-02.webp",
           "format": "webp",
@@ -285,14 +285,36 @@
           {
             "field": "plank size",
             "value": "1380 × 193 mm",
-            "source": "supplier spec image + factory listing (example)",
+            "confidence": "high",
+            "sources": [
+              "supplier spec image (source_url)",
+              "factory listing on 1688 (example)",
+              "CJdropshipping listing of the identical plank (example)"
+            ],
+            "conflicts": "",
             "checked_on": "2026-12-29"
           },
           {
-            "field": "underfloor heating max",
+            "field": "underfloor heating max temperature",
             "value": "27°C",
-            "source": "supplier Q&A + manufacturer data sheet (example)",
+            "confidence": "medium",
+            "sources": [
+              "manufacturer data sheet (example)",
+              "supplier Q&A answer (example)"
+            ],
+            "conflicts": "one retail listing says 28°C; supplier value used",
             "checked_on": "2026-12-29"
+          },
+          {
+            "field": "wear layer thickness",
+            "value": "0.3 mm",
+            "confidence": "low",
+            "sources": [
+              "one AliExpress listing (example)"
+            ],
+            "conflicts": "",
+            "checked_on": "2026-12-29",
+            "note": "kept out of copy and specs"
           }
         ],
         "conflicts": [],
@@ -303,7 +325,8 @@
             "reason": "variant needed its own SKU"
           }
         ]
-      }
+      },
+      "unresolved": []
     }
   ]
 }
