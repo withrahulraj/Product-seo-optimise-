@@ -5,8 +5,9 @@ Usage:
     python3 scripts/check_listing.py optimized.json [--json report.json]
 
 Checks each product for Rank Math-style on-page SEO, Google Merchant Center
-basics, extra sections and image names / alt text, then compares products with
-each other (duplicate focus keywords, handles, image names and look-alike
+basics, variants (unique SKUs, complete options), extra sections and images
+(WebP, size, SEO file name, title, alt text), then compares products with each
+other (duplicate focus keywords, handles, SKUs, image names and look-alike
 descriptions). Prints FAIL / WARN lines and exits 1 if anything FAILs.
 Python 3.8+, no dependencies.
 """
@@ -24,6 +25,9 @@ FILLER = ["high-quality", "high quality", "premium quality", "must-have", "eleva
           "game-changer", "perfect for everyone", "look no further"]
 HANDLE_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 FILE_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*\.(jpe?g|png|webp|gif|avif)$")
+SKU_RE = re.compile(r"^[A-Z0-9]+(?:-[A-Z0-9]+)*$")
+VAGUE_VALUES = {"as picture", "as shown", "as the picture", "default", "other", "random",
+                "mixed", "photo color", "picture color", "n/a", ""}
 
 
 class _Text(HTMLParser):
@@ -215,11 +219,47 @@ def check_product(p, out):
     missing = (p.get("gmc_audit") or {}).get("missing") or []
     if missing:
         warn("GMC fields still missing: " + ", ".join(missing))
-    for v in p.get("variants", []) or []:
-        if not v.get("sku"):
+    # ---- Variants
+    variants = p.get("variants", []) or []
+    if not variants:
+        fail("no variants (a simple product still needs one variant with SKU and price)")
+    skus, combos, groups = [], [], set()
+    img_positions = {im.get("position") for im in (p.get("images") or [])}
+    for v in variants:
+        sku = (v.get("sku") or "").strip()
+        if not sku:
             fail("a variant has no SKU")
+        elif not SKU_RE.match(sku):
+            warn(f"SKU '{sku}' should be upper case letters/digits joined by hyphens")
+        elif len(sku) > 30:
+            warn(f"SKU '{sku}' is longer than 30 characters")
+        skus.append(sku)
         if not v.get("price"):
-            fail(f"variant {v.get('sku', '?')} has no price")
+            fail(f"variant {sku or '?'} has no price")
+        opts = v.get("options") or {}
+        if len(variants) > 1 and not opts:
+            fail(f"variant {sku or '?'} has no option values")
+        for k, val in opts.items():
+            if str(val).strip().lower() in VAGUE_VALUES or re.fullmatch(r"[A-Z]?\d{1,3}", str(val).strip()):
+                warn(f"variant {sku or '?'}: option {k} = '{val}' is vague or a supplier code — use a customer-facing value")
+        combos.append(tuple(sorted((k, str(val).strip().lower()) for k, val in opts.items())))
+        if v.get("item_group_id"):
+            groups.add(v["item_group_id"])
+        ip = v.get("image_position")
+        if len(variants) > 1 and ip is None:
+            warn(f"variant {sku or '?'} has no image")
+        elif ip is not None and img_positions and ip not in img_positions:
+            warn(f"variant {sku or '?'} points to image {ip}, which is not in images")
+    for sku in {x for x in skus if x and skus.count(x) > 1}:
+        fail(f"duplicate SKU '{sku}' inside the product")
+    if len(combos) != len(set(combos)):
+        fail("two variants have the same option combination")
+    if len(groups) > 1:
+        warn("variants carry different item_group_id values")
+    if len(variants) > 1 and not (p.get("item_group_id") or groups):
+        fail("variants need a shared item_group_id")
+    if (p.get("variants_source") or {}).get("conflicts"):
+        warn("source conflicts recorded for variant data — check before publishing")
 
     # ---- Images
     imgs = p.get("images", []) or []
@@ -228,17 +268,26 @@ def check_product(p, out):
     for i, im in enumerate(sorted(imgs, key=lambda x: x.get("position", 99))):
         fn = im.get("filename", "") or ""
         alt = (im.get("alt") or "").strip()
+        title = (im.get("title") or "").strip()
         tag = f"image {im.get('position', i + 1)}"
         if not FILE_RE.match(fn):
             fail(f"{tag}: file name '{fn}' must be lower-case-hyphenated with an image extension")
-        stem = fn.rsplit(".", 1)[0]
+        stem, ext = (fn.rsplit(".", 1) + [""])[:2]
+        ext = ext.lower()
         if len(stem) > 60:
             warn(f"{tag}: file name is {len(stem)} chars before the extension (aim <=60)")
+        if ext and ext != "webp":
+            warn(f"{tag}: .{ext} — convert to WebP for faster pages")
+        fmt = (im.get("format") or "").lower().replace("jpeg", "jpg")
+        if fmt and ext and fmt != ext.replace("jpeg", "jpg"):
+            fail(f"{tag}: format '{fmt}' does not match the .{ext} extension")
         old = im.get("old_filename") or ""
-        if old and "." in old and "." in fn:
-            oe, ne = old.rsplit(".", 1)[1].lower(), fn.rsplit(".", 1)[1].lower()
-            if oe.replace("jpeg", "jpg") != ne.replace("jpeg", "jpg"):
-                fail(f"{tag}: extension changed from .{oe} to .{ne} (Shopify keeps the original)")
+        if old and "." in old and ext:
+            oe = old.rsplit(".", 1)[1].lower().replace("jpeg", "jpg")
+            if oe != ext.replace("jpeg", "jpg") and ext != "webp":
+                fail(f"{tag}: extension changed from .{oe} to .{ext} without converting to WebP")
+        if re.search(r"(img|dsc|image|photo)[_-]?\d{3,}|[a-z0-9]{20,}", stem):
+            warn(f"{tag}: file name still looks like a camera/supplier code")
         if not alt:
             fail(f"{tag}: alt text is empty")
         elif len(alt) > 125:
@@ -247,9 +296,29 @@ def check_product(p, out):
             warn(f"{tag}: alt starts with '{alt.split()[0]} of' — describe the scene instead")
         if any(w in alt.lower() for w in PROMO_WORDS):
             warn(f"{tag}: alt text has promo words")
+        if not title:
+            warn(f"{tag}: no image title")
+        else:
+            if len(title) > 70:
+                warn(f"{tag}: image title is {len(title)} chars (aim <=70)")
+            if "-" in title.replace(" - ", "").replace("–", "") and " " not in title:
+                warn(f"{tag}: image title looks like a file name — write it as readable words")
+        w_, h_ = im.get("width"), im.get("height")
+        if w_ and h_:
+            short = min(int(w_), int(h_))
+            if short < 500:
+                fail(f"{tag}: {w_}x{h_} px is below Google's 500x500 minimum")
+            elif short < 800:
+                warn(f"{tag}: {w_}x{h_} px is small (aim >=1500; flag for a larger source)")
+            if i == 0 and int(w_) != int(h_):
+                warn(f"{tag}: main image is not square")
+        if (im.get("source_type") or "") == "flagged_replace":
+            warn(f"{tag}: flagged for the owner to replace")
+        if "cleaning" not in im and "source_type" in im:
+            warn(f"{tag}: no note of what was cleaned (write 'none needed' if nothing)")
         if i == 0 and kw and not contains(alt, kw) and not all(t in alt.lower() for t in words(kw)):
             fail("main image alt text does not contain the focus keyword")
-    return kw, h, text, [im.get("filename", "") for im in imgs]
+    return kw, h, text, [im.get("filename", "") for im in imgs], [v.get("sku", "") for v in variants]
 
 
 def main():
@@ -279,6 +348,14 @@ def main():
     dupes(1, "focus keyword")
     dupes(2, "handle")
     dupes(4, "image file name")
+    # SKUs across products (inside one product is checked above)
+    owner = {}
+    for row in seen:
+        for sku in set(x for x in row[5] if x):
+            owner.setdefault(sku.lower(), []).append(row[0])
+    for sku, names in owner.items():
+        if len(names) > 1:
+            out.append(("FAIL", ", ".join(sorted(names)), f"SKU '{sku.upper()}' used by more than one product"))
     sh = [(row[0], shingles(row[3])) for row in seen]
     for i in range(len(sh)):
         for j in range(i + 1, len(sh)):

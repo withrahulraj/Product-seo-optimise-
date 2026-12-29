@@ -44,6 +44,14 @@ Secondary keywords: `________________`
 - [ ] Main image: real product, no watermark/text
 - [ ] Unit pricing set (EU/CH, area/weight/volume goods)
 
+## Variants and attributes
+- [ ] One variant per real option combination (none missing, none impossible)
+- [ ] Option names consistent; values customer-facing (no "as picture", no supplier codes)
+- [ ] Every SKU unique in the run and the store; shared item_group_id
+- [ ] Each variant has price, image and its attributes
+- [ ] Material, dimensions and category attributes filled — looked up and sourced where missing
+- [ ] Conflicting sources flagged
+
 ## Extra sections (as needed)
 - [ ] Bullets 4–6, ≤150 chars (= product_highlight)
 - [ ] Specifications table (= product_detail)
@@ -51,8 +59,14 @@ Secondary keywords: `________________`
 - [ ] Size guide (if sold in sizes / dimensions matter)
 
 ## Images
-- [ ] Every file renamed to the convention, same extension, unique
-- [ ] Every image has descriptive alt text ≤125 chars
+- [ ] Every image shows this product; variant images show their variant
+- [ ] Source marks removed (watermarks, seller logos, badges, promo text, borders) — product unchanged
+- [ ] No images used from sources the store may not use
+- [ ] Main image square, plain background, product fills 75–90%, ≥1500 px (or flagged)
+- [ ] All images WebP (.webp), no visible quality loss
+- [ ] SEO file name (keyword-attribute-variant-view-nn), unique
+- [ ] Image title set (readable words)
+- [ ] Alt text ≤125 chars; focus keyword in the main image's alt
 - [ ] Variant images attached to their variant
 
 Score: ____ / ____  (ready at all Basic SEO + ≥90% overall)

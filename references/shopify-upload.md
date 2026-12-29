@@ -83,8 +83,8 @@ Variables (shape — fill from `optimized.json`):
     ],
     "files": [
       {
-        "originalSource": "https://supplier.example/img/123.jpg",
-        "filename": "12mm-laminate-flooring-natural-oak-room-view-01.jpg",
+        "originalSource": "<staged-upload resourceUrl of the cleaned .webp>",
+        "filename": "12mm-laminate-flooring-natural-oak-room-view-01.webp",
         "alt": "12mm natural oak laminate flooring laid in a bright living room",
         "contentType": "IMAGE"
       }
@@ -96,7 +96,7 @@ Variables (shape — fill from `optimized.json`):
         "price": "24.99",
         "barcode": "",
         "inventoryItem": { "cost": "9.80", "measurement": { "weight": { "value": 18.5, "unit": "KILOGRAMS" } } },
-        "file": { "originalSource": "https://supplier.example/img/123.jpg", "filename": "12mm-laminate-flooring-natural-oak-room-view-01.jpg", "alt": "12mm natural oak laminate flooring laid in a bright living room", "contentType": "IMAGE" }
+        "file": { "originalSource": "<staged-upload resourceUrl of the cleaned .webp>", "filename": "12mm-laminate-flooring-natural-oak-room-view-01.webp", "alt": "12mm natural oak laminate flooring laid in a bright living room", "contentType": "IMAGE" }
       }
     ],
     "metafields": [
@@ -114,7 +114,7 @@ Rules:
 - In update mode, `productSet` **replaces** list fields you send (variants, options, files, metafields). If you only want to change copy and SEO, use `productUpdate` instead (§4) so variants and media are untouched.
 - Check `userErrors`. Media can come back `UPLOADED`/`PROCESSING`; it becomes `READY` shortly after.
 
-Local image files (not URLs): `stagedUploadsCreate` → upload to the returned `url` with its `parameters` → use the returned `resourceUrl` as `originalSource`.
+Cleaned WebP files are local files: `stagedUploadsCreate` → upload to the returned `url` with its `parameters` → use the returned `resourceUrl` as `originalSource`.
 
 ---
 
@@ -148,7 +148,8 @@ mutation Rename($files: [FileUpdateInput!]!) {
 
 `{"files": [{"id": "gid://shopify/MediaImage/456", "filename": "oak-laminate-flooring-grey-close-up-02.jpg", "alt": "Close-up of grey oak laminate plank showing the embossed wood grain"}]}`
 
-- The file must be `READY`. The extension must stay the same as the original.
+- The file must be `READY`. The extension must stay the same as the original — so this is for alt text and same-format renames only.
+- A cleaned or WebP version is a **new file**: create it with `fileCreate` (new `filename` + `alt`), attach it to the product with `fileUpdate` → `referencesToAdd`, put it in the same position (`productReorderMedia`) and on the same variants, then detach the old media with `fileUpdate` → `referencesToRemove`. Check these field names in the schema for the API version you use. Detaching replaces live images: list them and get the owner's yes first. Never delete files from the store's Files library.
 - Get the media ids from `product(id:) { media(first: 50) { nodes { id alt ... on MediaImage { image { url } } } } }`.
 - Image order: main image first. Reorder with `productReorderMedia` if needed.
 

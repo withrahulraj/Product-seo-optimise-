@@ -1,6 +1,6 @@
 ---
 name: product-seo-optimizer
-description: Act as a senior Shopify SEO and product-listing specialist. Given a products file (for example the product-finder CSV/JSON) and a target Shopify store, upload every product as a draft and optimize it end to end - Google Merchant Center fields for its category and country, fresh unique title and description per product, Rank Math-style on-page SEO (focus keyword, SEO title, meta description, URL handle, keyword placement, readability), bullet points, specifications, feature guide and size guide where the product needs them, and keyword-based image file names with real alt text. Use when someone says "read this skill, here are my products and my Shopify store".
+description: Act as a senior Shopify SEO and product-listing specialist. Given a products file (for example the product-finder CSV/JSON) and a target Shopify store, upload every product as a draft and optimize it end to end - complete variants with unique SKUs and full attributes (cross-checking other sources for missing data), Google Merchant Center fields for its category and country, fresh unique title and description per product, Rank Math-style on-page SEO (focus keyword, SEO title, meta description, URL handle, keyword placement, readability), bullet points, specifications, feature guide and size guide where the product needs them, and accurate, clean (source marks removed, product unchanged) WebP images with SEO file names, titles and alt text. Use when someone says "read this skill, here are my products and my Shopify store".
 ---
 
 # Product SEO Optimizer
@@ -26,15 +26,18 @@ Read this whole file before you start. The `references/` folder holds the detail
 | File | When to read it |
 |---|---|
 | `references/shopify-upload.md` | Step 1 and Step 9: access, store discovery, `productSet` upload, images, metafields, read-back, CSV fallback |
+| `references/variants.md` | Step 3: rebuild variants, unique SKUs, complete attributes, cross-check other sources for missing data |
 | `references/gmc-fields.md` | Step 3: required and recommended GMC fields per category and country, and where each lives in Shopify |
 | `references/content-playbook.md` | Step 4 and Step 6: angles, title formulas, description structure, bullets, specifications, feature guide, size guide |
 | `references/seo-rank-math.md` | Step 2 and Step 5: keyword research and the Rank Math checklist applied to Shopify (and to WooCommerce + Rank Math) |
-| `references/image-naming-alt.md` | Step 7: file-name and alt-text convention |
+| `references/image-standard.md` | Step 7: the image pipeline — correct image → clean source marks → frame/size → WebP → SEO file name + title → alt text |
+| `references/image-naming-alt.md` | Step 7: file-name, image-title and alt-text convention |
 | `templates/optimized-listing.html` | The description layout you fill per product |
 | `templates/seo-fields-checklist.md` | The per-product pass/fail sheet |
 | `templates/image-rename-map.csv` | Old file name → new file name → alt text, per image |
 | `examples/optimized-product.example.json` | The record format you produce for every product (`optimized.json`) |
-| `scripts/check_listing.py` | Validates `optimized.json` against the SEO, GMC and image rules and flags look-alike copy (Python 3, no dependencies) |
+| `scripts/check_listing.py` | Validates `optimized.json` against the SEO, GMC, variant and image rules and flags look-alike copy (Python 3, no dependencies) |
+| `scripts/prepare_images.py` | Squares, resizes and converts cleaned images to WebP with their new SEO file names (Python 3 + Pillow) |
 
 ---
 
@@ -84,7 +87,7 @@ Uploading needs **Shopify Admin access that the running agent already has**: a c
 1. Parse the products file. One record per product; group variants by handle / `item_group_id` / parent SKU.
 2. For each record, note what is present and missing: title, description, images, price, SKU, GTIN/MPN, brand, category, variant attributes, dimensions, weight, material.
 3. Set language, spelling, currency, units (metric/imperial), size system and the GMC country rules (`references/gmc-fields.md` §3).
-4. Never invent facts. Missing specs stay empty and go in the report's "owner must add" list.
+4. Never invent facts. Missing variants and specs are looked up in Step 3; whatever no reliable source confirms stays empty and goes in the report's "owner must add" list.
 
 ### Step 1 — Read the store before touching it
 Follow `references/shopify-upload.md` §2:
@@ -101,8 +104,14 @@ For **each** product pick (details: `references/seo-rank-math.md` §2):
 
 No two products in the run share the same focus keyword. Products that are close siblings get different, more specific focus keywords (colour, size, use).
 
-### Step 3 — Fill every GMC field the product's category and country need
-Use `references/gmc-fields.md`:
+### Step 3 — Fix the variants and attributes, then fill every GMC field
+**Variants and attributes first** (`references/variants.md`):
+- Rebuild the variant set from what the supplier really sells: one variant per real option combination, consistent option names (`Color`, `Size`, `Material`), clean customer-facing values, each variant with its own price and image.
+- Give **every variant a unique SKU** (`[STORE]-[CAT]-[NNN]-[OPT]`), unique across the run and the store; the parent code is the `item_group_id`. This removes duplicate-SKU problems.
+- Complete product attributes: material, dimensions, weight, care, contents and the category attributes.
+- **Missing or vague data? Look it up yourself** — the supplier listing (incl. spec images and size chart), the factory listing, other sellers of the identical product, the manufacturer. Fill a value when the supplier states it or two independent sources agree; record the source; flag conflicts; never guess.
+
+**Then GMC** — use `references/gmc-fields.md`:
 - Universal: id/SKU, title, description, link (handle), image, availability, price, condition, brand.
 - Identifiers: real GTIN → barcode; else MPN + brand; else mark as custom product (`identifier_exists: no`). Never invent a GTIN.
 - Category set: Google product category + Shopify product category, and the category-specific attributes (apparel: colour, size, gender, age group, size system; flooring: dimensions, thickness, coverage, unit pricing; lighting: wattage, bulb, energy label …).
@@ -133,11 +142,16 @@ Decide per product with the table in `references/content-playbook.md` §5. Do no
 - **Size guide** (for anything sold in sizes or where fit/dimensions decide the purchase — apparel, shoes, rings, rugs, bedding, furniture, flooring coverage): a table in the store's units with how-to-measure notes. Use the supplier's real measurements only.
 - **FAQ** (optional): 3–5 real buyer questions mined from reviews and "People also ask".
 
-### Step 7 — Rename every image and write its alt text
-Use `references/image-naming-alt.md` and fill `templates/image-rename-map.csv`:
-- File name: `[focus-keyword-or-product-type]-[key-attribute]-[variant]-[view]-[nn].[ext]`, lower case, hyphens, ASCII, ≤60 characters before the extension, unique in the store, same extension as the original.
-- Alt text: one plain sentence describing what the picture shows (product, colour/variant, view, setting), ≤125 characters. The focus keyword goes naturally into the **main** image's alt; other images use secondary keywords or plain description. No "image of", no keyword lists, no promo text.
-- Variant images: the alt names the variant (colour/size) and the image is attached to that variant.
+### Step 7 — Make every image accurate, clean, WebP and well named
+Follow `references/image-standard.md` for each image, in this order:
+1. **Correct image** — it shows this exact product, and variant images show the right variant. Wrong or near-duplicate images are left out, never edited into the right product.
+2. **Clean source marks only** — remove supplier/seller watermarks, shop logos, badges, promo text, borders and collage edges. First look for the supplier's clean originals; edit only the marked area when the store has the right to use the image; never alter the product's colour, shape, texture or details, and never strip marks from stock, brand or competitor images (leave those out and report them).
+3. **Frame and size** — square, product fills 75–90% on the main image, ≥1500 px where the source allows, never upscaled; plain background for the main image.
+4. **WebP** — quality 80–85 (lossless for size charts and diagrams), no visible quality loss, `.webp` extension. `scripts/prepare_images.py` does steps 3–5 in one pass.
+5. **SEO file name + image title** — `[keyword]-[attribute]-[variant]-[view]-[nn].webp`, lower case, hyphens, ≤60 characters, unique; a readable title (WordPress attachment title/caption; recorded for Shopify, which has no title field). Convention: `references/image-naming-alt.md`.
+6. **Alt text** — one plain sentence of what the image shows, ≤125 characters, focus keyword naturally in the main image's alt.
+
+Fill `templates/image-rename-map.csv` for every image (source, cleaning done, old name → new name, title, alt).
 
 ### Step 8 — Validate and self-review
 1. Build `optimized.json` (format: `examples/optimized-product.example.json`).
@@ -149,16 +163,18 @@ Use `references/image-naming-alt.md` and fill `templates/image-rename-map.csv`:
 Follow `references/shopify-upload.md` §3–§8:
 1. Upload one product first with `productSet` (status `DRAFT`): title, handle, descriptionHtml, vendor, productType, tags, category, SEO title/description, options, variants (SKU, price, barcode, cost, weight), images with new file names and alt text, GMC metafields.
 2. Read it back (query the product) and compare every field with `optimized.json`. Fix the method if anything is off, then do the rest in small batches.
-3. For existing images in `update` mode: set alt text and rename files with `fileUpdate` once each file is `READY` (extension must stay the same).
+3. Images in `update` mode: alt text and a same-extension rename can be changed in place with `fileUpdate` once each file is `READY`. Cleaned or WebP versions are new files: upload them, attach them in the same order and to the same variants, then detach the old files — this replaces live images, so list them and get the owner's yes first.
 4. If you have no write access, export `shopify-import.csv` (columns as product-finder's `references/export-formats.md` §1, with the new copy, SEO fields and alt text) for the owner to import as drafts.
 
 ### Step 10 — Report
 Hand over:
 1. `optimized.json` — the full optimized record per product (source of truth).
-2. `image-rename-map.csv` — every image: product, position, old name, new name, alt text, variant.
+2. `image-rename-map.csv` — every image: product, position, variant, source, cleaning done, old name, new name, title, alt text.
+   Plus the prepared `.webp` files if you processed images locally.
 3. `seo-report.md` — short and scannable:
    - Inputs: store, file, country, language, date, mode.
-   - Table: product, focus keyword, SEO score, GMC status (ready / missing X), images renamed, uploaded (draft id) or not.
+   - Table: product, focus keyword, SEO score, GMC status (ready / missing X), variants fixed (count, SKUs changed), images cleaned/converted, uploaded (draft id) or not.
+   - Values looked up from other sources, with the source, and any conflicts.
    - What the owner must add before publishing: missing specs, GTINs, brand, own photos, store policies.
    - In `update` mode: before/after of title, SEO title, meta description per product.
    - Anything skipped and why.
@@ -170,6 +186,10 @@ Hand over:
 
 **GMC** (full detail `references/gmc-fields.md`): title ≤150 · description ≤5,000 plain text after Shopify strips HTML · no promotional text, prices, shipping claims, links or ALL CAPS in title/description · real images, no watermark or added text on the main image · brand = store brand, never "Generic" · real GTIN or none · apparel colour/size/gender/age group in the countries that require them · variants share one group and have their own SKU, price and image · unit pricing for goods sold by area/weight/volume in the EU/CH (e.g. flooring per m²).
 
+**Variants**: one variant per real combination · unique SKU per variant (run + store) · shared `item_group_id` · price, image and attributes on every variant · missing data looked up and sourced, never guessed.
+
+**Images**: right product and variant · source marks removed, product untouched · square, ≥1500 px where possible · WebP · SEO file name, title and alt text on every image.
+
 **SEO**: one focus keyword per product, unique across the run · keyword in title, SEO title (first half), meta description, handle, first 10% of description, one subheading and main image alt · density 1–1.5% · 200+ words · short paragraphs · ≥4 media where available.
 
 **Copy**: unique per product · facts only from the source · target-country spelling · benefits before features · scannable.
@@ -180,7 +200,8 @@ Hand over:
 
 - Do not publish, delete, change prices or inventory, or overwrite existing products without the owner's yes in this request.
 - Do not ask for, print or store passwords or API tokens.
-- Do not invent GTINs, specs, certifications, reviews, ratings or claims.
+- Do not invent GTINs, specs, variants, certifications, reviews, ratings or claims.
+- Do not alter how a product looks in its images, and do not remove watermarks from images the store has no right to use.
 - Do not copy supplier or competitor text or photos as final content.
 - Do not stuff keywords, repeat one template across products, or reuse a focus keyword.
 - Do not carry anything over from a previous run.

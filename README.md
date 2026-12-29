@@ -9,11 +9,13 @@ product-finder  ──►  product-seo-optimizer  ──►  your Shopify store 
 Give it a **products file** and a **Shopify store**. For every product it:
 
 - **Uploads** it to the store as a **draft** (Shopify GraphQL Admin API, `productSet`).
+- **Fixes the variants**: one variant per real colour/size combination, a **unique SKU** for each (no more duplicate SKUs), and full attributes (material, dimensions…). Missing data is **looked up from other sources** (supplier spec sheets, factory listing, other sellers of the identical product) and recorded — never guessed.
 - Fills every **Google Merchant Center** field the product's category and country need (brand, identifiers, Google + Shopify category, colour/size/gender/age group, dimensions, unit pricing…).
 - Writes **fresh, unique copy** — its own angle, title and description, never a template.
 - Applies **Rank Math-style on-page SEO**: focus keyword, SEO title, meta description, URL handle, keyword placement and density, subheadings, readability.
 - Adds **bullet points, a specifications table, a feature guide and a size guide** where the product needs them.
-- **Renames every image** to a descriptive, keyword-based, hyphenated file name and writes real **alt text**.
+- Makes every **image accurate and clean**: right product and variant, supplier watermarks/seller logos/badges removed **without changing the product**, square and sharp, **converted to WebP** for fast pages (Shopify and WordPress).
+- Gives every image an **SEO file name**, a readable **image title** and real **alt text**.
 - Validates everything with a checker script and hands back a short report.
 
 ---
@@ -40,7 +42,8 @@ Safety defaults: products go in as **drafts**; existing products are only change
 | File | What it is |
 |---|---|
 | `optimized.json` | The full optimized record per product (source of truth) |
-| `image-rename-map.csv` | Every image: old name → new name → alt text |
+| `image-rename-map.csv` | Every image: source, what was cleaned, old name → new name, title, alt text, size |
+| `*.webp` | The prepared images (when processed locally) |
 | `seo-report.md` | Focus keyword, SEO score, GMC status and upload result per product, plus what you still need to add |
 | `shopify-import.csv` | Only if nothing could be uploaded |
 
@@ -54,16 +57,32 @@ product-seo-optimizer/
 │   ├── gmc-fields.md                  # Merchant Center fields per category and country
 │   ├── content-playbook.md            # Unique copy, titles, descriptions, bullets, specs, feature & size guides
 │   ├── seo-rank-math.md               # Keyword research + Rank Math checklist (Shopify and WooCommerce)
-│   └── image-naming-alt.md            # File-name and alt-text convention
+│   ├── variants.md                    # Variants, unique SKUs, attributes, cross-checking missing data
+│   ├── image-standard.md              # Accurate → clean → square → WebP → named images
+│   └── image-naming-alt.md            # File-name, image-title and alt-text convention
 ├── templates/
 │   ├── optimized-listing.html         # Description layout
 │   ├── seo-fields-checklist.md        # Per-product pass/fail sheet
-│   └── image-rename-map.csv           # Image rename + alt-text log
+│   └── image-rename-map.csv           # Image source, cleaning, rename, title and alt-text log
 ├── examples/
 │   └── optimized-product.example.json # Record format (example data)
 └── scripts/
-    └── check_listing.py               # Validator (Python 3, no dependencies)
+    ├── check_listing.py               # Validator (Python 3, no dependencies)
+    └── prepare_images.py              # Square + resize + WebP + rename (Python 3 + Pillow)
 ```
+
+## Preparing images yourself
+
+After the images are checked and cleaned:
+
+```bash
+python3 -m pip install Pillow
+python3 scripts/prepare_images.py --map image-rename-map.csv --src ./cleaned --out ./webp
+```
+
+It pads to a square, scales down (never up), saves WebP (quality 82; lossless for size charts) with the new SEO file names, keeps colour profiles and AI-generation tags, and writes the sizes back into the map.
+
+**About image cleaning:** the skill removes marks only from images the store may use (the supplier's own images for the product you resell), and first looks for the supplier's clean originals. It never edits how the product looks, and it never strips watermarks from stock, brand or competitor photos — those are left out and flagged for your own photos.
 
 ## Running the checker yourself
 
@@ -71,7 +90,7 @@ product-seo-optimizer/
 python3 scripts/check_listing.py optimized.json --json findings.json
 ```
 
-It flags: missing focus keyword in SEO title / meta description / handle / first 10% of the description / main image alt, keyword density outside 1–1.5% (fail above 2.5%), descriptions under 200 words, long paragraphs, field lengths (title 150, SEO title 60, meta 120–160, handle 60), GMC basics (brand, GTIN/MPN/identifier_exists, category, variant SKU/price), image file names and alt text, and — across products — duplicate focus keywords, handles, image names and look-alike descriptions.
+It flags: duplicate or malformed SKUs, missing option values or variant images, vague option values ("as picture"), non-WebP images, images under 500/800 px, missing image titles, supplier-code file names, missing focus keyword in SEO title / meta description / handle / first 10% of the description / main image alt, keyword density outside 1–1.5% (fail above 2.5%), descriptions under 200 words, long paragraphs, field lengths (title 150, SEO title 60, meta 120–160, handle 60), GMC basics (brand, GTIN/MPN/identifier_exists, category, variant SKU/price), image file names and alt text, and — across products — duplicate focus keywords, handles, image names and look-alike descriptions.
 
 ## Before you publish
 

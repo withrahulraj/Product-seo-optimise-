@@ -101,7 +101,7 @@
         "mpn": "",
         "identifier_exists": "no",
         "condition": "new",
-        "color": "Natural Oak",
+        "color": "Natural Oak / Grey Oak (per variant)",
         "material": "Laminate (HDF core)",
         "product_length": "138 cm",
         "product_width": "19.3 cm",
@@ -129,8 +129,13 @@
       "variants": [
         {
           "sku": "AF-LAM-012-NAT",
+          "item_group_id": "AF-LAM-012",
           "options": {
             "Color": "Natural Oak"
+          },
+          "attributes": {
+            "color": "Natural Oak",
+            "material": "Laminate (HDF core)"
           },
           "price": "24.99",
           "compare_at_price": "",
@@ -138,6 +143,23 @@
           "cost": "9.80",
           "weight_grams": 18500,
           "image_position": 1
+        },
+        {
+          "sku": "AF-LAM-012-GRY",
+          "item_group_id": "AF-LAM-012",
+          "options": {
+            "Color": "Grey Oak"
+          },
+          "attributes": {
+            "color": "Grey Oak",
+            "material": "Laminate (HDF core)"
+          },
+          "price": "24.99",
+          "compare_at_price": "",
+          "barcode": "",
+          "cost": "9.80",
+          "weight_grams": 18500,
+          "image_position": 6
         }
       ],
       "images": [
@@ -146,8 +168,16 @@
           "variant": "Natural Oak",
           "view": "room-view",
           "source_url": "https://supplier.example/img/HTB1x9kLa8r0gK0jSZFnq6zRRXXaU.jpg",
+          "source_type": "supplier_clean_pack",
+          "accuracy_check": "matches product and variant",
+          "cleaning": "none needed",
           "old_filename": "HTB1x9kLa8r0gK0jSZFnq6zRRXXaU.jpg",
-          "filename": "12mm-oak-laminate-flooring-natural-room-view-01.jpg",
+          "filename": "12mm-oak-laminate-flooring-natural-room-view-01.webp",
+          "format": "webp",
+          "width": 1600,
+          "height": 1600,
+          "bytes": 182000,
+          "title": "12mm Oak Laminate Flooring – Natural Oak, Room View",
           "alt": "12mm natural oak laminate flooring in a bright living room with white walls"
         },
         {
@@ -155,8 +185,16 @@
           "variant": "Natural Oak",
           "view": "close-up",
           "source_url": "https://supplier.example/img/S4d2c9e1f.jpg",
+          "source_type": "supplier_listing_cleaned",
+          "accuracy_check": "matches product and variant",
+          "cleaning": "seller logo bottom-right cropped out",
           "old_filename": "S4d2c9e1f.jpg",
-          "filename": "oak-laminate-flooring-natural-close-up-02.jpg",
+          "filename": "oak-laminate-flooring-natural-close-up-02.webp",
+          "format": "webp",
+          "width": 1500,
+          "height": 1500,
+          "bytes": 144000,
+          "title": "Oak Laminate Flooring – Natural Oak, Close-Up",
           "alt": "Close-up of the embossed wood grain on a natural oak laminate plank"
         },
         {
@@ -164,8 +202,16 @@
           "variant": "",
           "view": "detail",
           "source_url": "https://supplier.example/img/click_joint_v2.jpg",
+          "source_type": "supplier_clean_pack",
+          "accuracy_check": "matches product",
+          "cleaning": "none needed",
           "old_filename": "click_joint_v2.jpg",
-          "filename": "laminate-flooring-click-joint-detail-03.jpg",
+          "filename": "laminate-flooring-click-joint-detail-03.webp",
+          "format": "webp",
+          "width": 1500,
+          "height": 1500,
+          "bytes": 98000,
+          "title": "Laminate Flooring – Click Joint Detail",
           "alt": "Side view of the angle-angle click joint locking two laminate planks together"
         },
         {
@@ -173,20 +219,91 @@
           "variant": "",
           "view": "packaging",
           "source_url": "https://supplier.example/img/box_front.png",
+          "source_type": "supplier_listing_cleaned",
+          "accuracy_check": "matches product",
+          "cleaning": "'Hot Sale' badge top-left removed (badge area only)",
           "old_filename": "box_front.png",
-          "filename": "oak-laminate-flooring-pack-packaging-04.png",
+          "filename": "oak-laminate-flooring-pack-packaging-04.webp",
+          "format": "webp",
+          "width": 1500,
+          "height": 1500,
+          "bytes": 90000,
+          "title": "Oak Laminate Flooring – Pack of 8",
           "alt": "Pack of 8 laminate planks covering 1.48 m² shown with its box"
+        },
+        {
+          "position": 5,
+          "variant": "",
+          "view": "size-chart",
+          "source_url": "https://supplier.example/img/coverage.png",
+          "source_type": "supplier_clean_pack",
+          "accuracy_check": "matches product",
+          "cleaning": "none needed (lossless WebP)",
+          "old_filename": "coverage.png",
+          "filename": "laminate-flooring-coverage-size-chart-05.webp",
+          "format": "webp",
+          "width": 1500,
+          "height": 1500,
+          "bytes": 55000,
+          "title": "Laminate Flooring Coverage Chart",
+          "alt": "Coverage chart showing how many laminate packs are needed for rooms from 5 to 30 m²"
+        },
+        {
+          "position": 6,
+          "variant": "Grey Oak",
+          "view": "room-view",
+          "source_url": "https://supplier.example/img/grey_room.jpg",
+          "source_type": "supplier_clean_pack",
+          "accuracy_check": "matches product and variant",
+          "cleaning": "none needed",
+          "old_filename": "grey_room.jpg",
+          "filename": "12mm-oak-laminate-flooring-grey-room-view-06.webp",
+          "format": "webp",
+          "width": 1600,
+          "height": 1600,
+          "bytes": 176000,
+          "title": "12mm Oak Laminate Flooring – Grey Oak, Room View",
+          "alt": "12mm grey oak laminate flooring in a modern kitchen with white cabinets"
         }
       ],
       "owner_to_add": [
-        "Own room photos (supplier image 1 shows a small watermark — replace before publishing)"
+        "Nothing blocking. Optional: own room photos for the hero image."
       ],
       "upload": {
         "status": "not_uploaded",
         "product_id": "",
         "read_back_ok": null
       },
-      "before": null
+      "before": null,
+      "variants_source": {
+        "options_from": "supplier listing option selector (example)",
+        "colour_map": {
+          "C01": "Natural Oak",
+          "C03": "Grey Oak"
+        },
+        "looked_up": [
+          {
+            "field": "plank size",
+            "value": "1380 × 193 mm",
+            "source": "supplier spec image + factory listing (example)",
+            "checked_on": "2026-12-29"
+          },
+          {
+            "field": "underfloor heating max",
+            "value": "27°C",
+            "source": "supplier Q&A + manufacturer data sheet (example)",
+            "checked_on": "2026-12-29"
+          }
+        ],
+        "conflicts": [],
+        "skus_changed": [
+          {
+            "old": "AF-LAM-012",
+            "new": "AF-LAM-012-NAT",
+            "reason": "variant needed its own SKU"
+          }
+        ]
+      }
     }
   ]
 }
