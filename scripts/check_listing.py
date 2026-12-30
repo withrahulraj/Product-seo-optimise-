@@ -2,7 +2,17 @@
 """Validate optimized.json against the product-seo-optimizer rules.
 
 Usage:
-    python3 scripts/check_listing.py optimized.json [--json report.json]
+    python3 scripts/check_listing.py run/optimized.json                  # journal + selection next to it
+    python3 scripts/check_listing.py run/optimized.json --journal run/worklog.jsonl --selection run/selection.csv
+    python3 scripts/check_listing.py examples/optimized-product.example.json --example
+    python3 scripts/check_listing.py run/optimized.json --json report.json
+
+Besides the listing rules it enforces the research and time gates (SKILL.md
+section 0): the run's work journal (scripts/worklog.py) must be sound and
+finished with every phase and product floor met; every keyword source, SERP
+competitor, looked-up source, image source page and live read-back must be a
+page the journal recorded for that product; quotes for looked-up values must be
+found on the saved page snapshots; every candidate must appear in selection.csv.
 
 Checks each product for Rank Math-style on-page SEO, Google Merchant Center
 basics, variants (unique SKUs, complete options), extra sections and images
@@ -12,11 +22,23 @@ descriptions). Prints FAIL / WARN lines and exits 1 if anything FAILs.
 Python 3.8+, no dependencies.
 """
 import argparse
+import csv
 import html
 import json
+import os
 import re
 import sys
 from html.parser import HTMLParser
+from urllib.parse import urlparse
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import worklog as wl  # noqa: E402
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+EXAMPLES_DIR = os.path.realpath(os.path.join(HERE, "..", "examples"))
+GOOGLE_HOSTS = ("google.", "trends.google")
+PLACEHOLDER_HOSTS = ("example.com", "example.org", "example.net", "supplier.example", "yourstore.example", "localhost")
+JOURNAL_TOLERANCE_MIN = 3.0
 
 PROMO_WORDS = ["free shipping", "free delivery", "sale", "best price", "cheapest",
                "buy now", "limited time", "discount", "% off", "best seller", "#1"]
@@ -122,12 +144,12 @@ def check_product(p, out):
         fail("SEO title is empty")
     else:
         if len(st) > 60:
-            warn(f"SEO title is {len(st)} chars (aim <=60)")
+            fail(f"SEO title is {len(st)} chars (max 60, or Google cuts it)")
         m = kw_pattern(kw).search(st) if kw else None
         if kw and not m:
             fail("focus keyword missing from SEO title")
         elif m and m.start() > len(st) / 2:
-            warn("focus keyword is not in the first half of the SEO title")
+            fail("focus keyword is not in the first half of the SEO title")
 
     # ---- Meta description
     md = seo.get("meta_description", "") or ""
@@ -135,7 +157,7 @@ def check_product(p, out):
         fail("meta description is empty")
     else:
         if not 120 <= len(md) <= 160:
-            warn(f"meta description is {len(md)} chars (aim 120-160)")
+            fail(f"meta description is {len(md)} chars (must be 120-160)")
         if kw and not contains(md, kw):
             fail("focus keyword missing from meta description")
         elif kw and len(kw_pattern(kw).findall(md)) > 1:
@@ -172,40 +194,44 @@ def check_product(p, out):
             density = count / n * 100
             if density > 2.5:
                 fail(f"keyword density {density:.1f}% (max 2.5%)")
+            elif density < 0.5:
+                fail(f"keyword density {density:.1f}% ({count}x in {n} words; min 0.5%, aim 1-1.5%)")
             elif not 1.0 <= density <= 1.5:
                 warn(f"keyword density {density:.1f}% ({count}x in {n} words; aim 1-1.5%)")
         if not any(contains(hd, kw) for hd in parser.headings):
-            warn("focus keyword not in any subheading")
+            fail("focus keyword not in any subheading")
     for sk in seo.get("secondary_keywords", []) or []:
         if not contains(text, sk):
-            warn(f"secondary keyword '{sk}' not in description")
+            fail(f"secondary keyword '{sk}' not in description")
     if n > 300 and len(parser.headings) < n // 200:
         warn("few subheadings for the length (aim one every ~150 words)")
     for para in parser.paragraphs:
         pw = len(words(para))
-        if pw > 60:
+        if pw > 90:
+            fail(f"paragraph of {pw} words (max 90, aim <=60): '{para[:50]}...'")
+        elif pw > 60:
             warn(f"paragraph of {pw} words (aim <=60): '{para[:50]}...'")
     tl = text.lower()
     for w in FILLER:
         if w in tl:
-            warn(f"filler phrase '{w}' — replace with a specific fact")
+            fail(f"filler phrase '{w}' — replace with a specific fact")
     if re.search(r"[£$€]\s?\d", text):
-        warn("description mentions a price (GMC: keep prices out)")
+        fail("description mentions a price (GMC: keep prices out)")
     for link in parser.links:
         if re.match(r"https?://", link or ""):
-            warn(f"external link in description: {link}")
+            fail(f"external link in description: {link}")
     if not parser.links:
-        warn("no internal link to a collection or related product")
+        fail("no internal link to a collection or related product")
 
     # ---- Bullets / specs
     hl = p.get("product_highlights", []) or []
     if not 4 <= len(hl) <= 6:
-        warn(f"{len(hl)} bullets (aim 4-6)")
+        fail(f"{len(hl)} bullets (must be 4-6)")
     for b in hl:
         if len(b) > 150:
             fail(f"bullet over 150 chars: '{b[:40]}...'")
     if not p.get("product_details"):
-        warn("no specifications (product_details)")
+        fail("no specifications (product_details)")
 
     # ---- GMC basics
     g = p.get("gmc", {}) or {}
@@ -215,7 +241,7 @@ def check_product(p, out):
     if not (g.get("gtin") or g.get("mpn") or str(g.get("identifier_exists", "")).lower() == "no"):
         fail("needs a real GTIN, an MPN, or identifier_exists = no")
     if not (p.get("google_product_category") or {}).get("path") and not (p.get("google_product_category") or {}).get("id"):
-        warn("no Google product category")
+        fail("no Google product category")
     missing = (p.get("gmc_audit") or {}).get("missing") or []
     if missing:
         warn("GMC fields still missing: " + ", ".join(missing))
@@ -279,7 +305,7 @@ def check_product(p, out):
     # ---- GMC risk (selection step)
     risk = p.get("gmc_risk") or {}
     if not risk:
-        warn("no gmc_risk record from the selection step")
+        fail("no gmc_risk record from the selection step")
     else:
         if risk.get("hard_stop"):
             fail(f"selected product has a hard stop ('{risk['hard_stop']}') — it must be set aside")
@@ -321,7 +347,10 @@ def check_product(p, out):
         else:
             fail("no images and no pending image entry — run the full image search (image-standard.md §0), then hold the product if nothing is legitimate")
     elif len(imgs) < 4:
-        warn(f"{len(imgs)} images (Rank Math recommends >=4)" + ("" if p.get("images_search") else "; log the search in images_search"))
+        if p.get("images_search"):
+            warn(f"{len(imgs)} images (Rank Math recommends >=4); search logged in images_search")
+        else:
+            fail(f"{len(imgs)} images: use 4+ where the sources have them, or log the full search in images_search")
     for i, im in enumerate(sorted(imgs, key=lambda x: x.get("position", 99))):
         fn = im.get("filename", "") or ""
         alt = (im.get("alt") or "").strip()
@@ -348,13 +377,13 @@ def check_product(p, out):
         if not alt:
             fail(f"{tag}: alt text is empty")
         elif len(alt) > 125:
-            warn(f"{tag}: alt text is {len(alt)} chars (aim <=125)")
+            fail(f"{tag}: alt text is {len(alt)} chars (max 125)")
         if re.match(r"(image|picture|photo) of\b", alt.lower()):
             warn(f"{tag}: alt starts with '{alt.split()[0]} of' — describe the scene instead")
         if any(w in alt.lower() for w in PROMO_WORDS):
             warn(f"{tag}: alt text has promo words")
         if not title:
-            warn(f"{tag}: no image title")
+            fail(f"{tag}: no image title")
         else:
             if len(title) > 70:
                 warn(f"{tag}: image title is {len(title)} chars (aim <=70)")
@@ -368,7 +397,7 @@ def check_product(p, out):
             elif short < 800:
                 warn(f"{tag}: {w_}x{h_} px is small (aim >=1500; flag for a larger source)")
             if i == 0 and int(w_) != int(h_):
-                warn(f"{tag}: main image is not square")
+                fail(f"{tag}: main image is not square")
         st_ = (im.get("source_type") or "")
         if st_ == "flagged_replace":
             warn(f"{tag}: flagged for the owner to replace")
@@ -379,11 +408,103 @@ def check_product(p, out):
                 fail(f"{tag}: license-free image used as the main image — it must show the exact product (use it in the gallery)")
             if not (im.get("licence") and im.get("licence_url")):
                 warn(f"{tag}: license-free image without licence and licence_url")
-        if "cleaning" not in im and "source_type" in im:
-            warn(f"{tag}: no note of what was cleaned (write 'none needed' if nothing)")
+        if not str(im.get("cleaning", "")).strip():
+            fail(f"{tag}: no note of what was cleaned (write 'none needed' if nothing)")
+        if not str(im.get("accuracy_check", "")).strip():
+            fail(f"{tag}: no accuracy_check (does it show this exact product and variant?)")
         if i == 0 and kw and not contains(alt, kw) and not all(t in alt.lower() for t in words(kw)):
             fail("main image alt text does not contain the focus keyword")
     return kw, h, text, [im.get("filename", "") for im in imgs], [v.get("sku", "") for v in variants]
+
+
+def real_url(u):
+    pu = urlparse(str(u or "").strip())
+    if pu.scheme not in ("http", "https") or not pu.netloc or "<" in str(u) or "..." in str(u):
+        return False
+    host = pu.netloc.lower().split(":")[0]
+    return not any(host == h or host.endswith("." + h) or host.endswith(h) for h in PLACEHOLDER_HOSTS)
+
+
+def src_urls(lu):
+    out = []
+    for s in lu.get("sources") or ([lu["source"]] if lu.get("source") else []):
+        out.append(s.get("url") if isinstance(s, dict) else s)
+    return out
+
+
+def gate_product(p, out, js, snaps):
+    """Research gates that need the run journal (not checked for the shipped example)."""
+    name = p.get("handle") or p.get("title") or "?"
+    item = p.get("source_sku") or p.get("handle")
+
+    def fail(msg):
+        out.append(("FAIL", name, msg))
+
+    own = [x for x in js["pages"] if x.get("item") == item]
+    own_urls = {wl.norm_url(x.get("url")) for x in own}
+    if item not in js["items"]:
+        fail(f"G1 journal: no work window (worklog.py item-start/item-end {item}) for this product")
+
+    seo = p.get("seo") or {}
+    ks = [k for k in seo.get("keyword_sources") or [] if isinstance(k, dict) and real_url(k.get("url"))]
+    if len(ks) < 3:
+        fail(f"G2 keyword research: {len(ks)} keyword_sources with a real URL (need 3: autocomplete, Shopping, marketplace...)")
+    elif not any(any(h in urlparse(k["url"]).netloc.lower() for h in GOOGLE_HOSTS) for k in ks):
+        fail("G2 keyword research: no Google source (autocomplete, Trends or Shopping results in the target country)")
+    sc = [c for c in seo.get("serp_competitors") or [] if isinstance(c, dict) and real_url(c.get("url"))]
+    if len(sc) < 3 or len({wl.domain_of(c["url"]) for c in sc}) < 2:
+        fail("G2 keyword research: need 3+ serp_competitors (product pages ranking for the focus keyword, 2+ websites) "
+             "with what they do well and badly")
+    for c in sc:
+        if len(str(c.get("note", "")).strip()) < 20:
+            fail(f"G2 keyword research: serp competitor {c.get('url')} has no note on what it does well/badly")
+            break
+    for label, lst in (("keyword source", ks), ("serp competitor", sc)):
+        for k in lst:
+            if wl.norm_url(k["url"]) not in own_urls:
+                fail(f"G3 journal: {label} {k['url']} was never opened for {item} in the journal")
+                break
+            if k.get("checked_at") and not wl.match_page(js, k["url"], k["checked_at"], item=item,
+                                                          tolerance_min=JOURNAL_TOLERANCE_MIN):
+                fail(f"G3 journal: {label} {k['url']} checked_at {k['checked_at']} doesn't match the journal")
+                break
+
+    vs = p.get("variants_source") or {}
+    for lu in vs.get("looked_up") or []:
+        fld = lu.get("field", "?")
+        conf = str(lu.get("confidence", "")).lower()
+        urls = [u for u in src_urls(lu) if real_url(u)]
+        if conf == "high" and (len(urls) < 2 or len({wl.domain_of(u) for u in urls}) < 2):
+            fail(f"G4 looked-up '{fld}': high confidence needs 2+ source URLs on 2+ different websites")
+        elif conf == "medium" and not urls:
+            fail(f"G4 looked-up '{fld}': medium confidence needs at least one source URL")
+        if conf in ("high", "medium"):
+            if len(str(lu.get("quote", "")).strip()) < 2:
+                fail(f"G4 looked-up '{fld}': no quote (the exact words or number from the source page)")
+            for u in urls:
+                if wl.norm_url(u) not in own_urls:
+                    fail(f"G3 journal: source {u} for '{fld}' was never opened for {item} in the journal")
+                    break
+            saved = [t for u in urls for t in snaps.get(wl.norm_url(u), [])]
+            if not saved:
+                fail(f"G5 snapshots: no source page for '{fld}' was saved (worklog.py page --snapshot)")
+            elif not lu.get("quote_from_image") and not wl.quote_found(lu.get("quote"), saved):
+                fail(f"G5 snapshots: quote for '{fld}' ('{str(lu.get('quote'))[:50]}') is not on the saved source page")
+
+    for im in p.get("images") or []:
+        sp = im.get("source_page")
+        if not real_url(sp):
+            fail(f"G6 images: image {im.get('position')} has no source_page (the listing page the image came from)")
+        elif wl.norm_url(sp) not in own_urls:
+            fail(f"G6 images: source page {sp} for image {im.get('position')} was never opened for {item}")
+
+    up = p.get("upload") or {}
+    if p.get("listing_status") == "ready" and up.get("status") == "published":
+        live = up.get("online_store_url")
+        if not real_url(live) or up.get("read_back_ok") is not True:
+            fail("G7 read-back: published product needs online_store_url and read_back_ok true")
+        elif not wl.match_page(js, live, up.get("read_back_at"), tolerance_min=JOURNAL_TOLERANCE_MIN):
+            fail("G7 read-back: the live page read-back (online_store_url at read_back_at) is not in the journal")
 
 
 def main():
@@ -392,12 +513,57 @@ def main():
     ap.add_argument("--json", help="also write the findings to this JSON file")
     ap.add_argument("--similarity", type=float, default=0.30,
                     help="warn when two descriptions share more than this share of 5-word sequences")
+    ap.add_argument("--journal", help="worklog.jsonl of the run (default: next to the file)")
+    ap.add_argument("--selection", help="selection.csv of the run (default: next to the file)")
+    ap.add_argument("--example", action="store_true",
+                    help="only for the files in examples/: skips the journal gates; refused for any other file")
     a = ap.parse_args()
     data = json.load(open(a.file, encoding="utf-8"))
     products = data.get("products", data if isinstance(data, list) else [])
+    run = data.get("run", {}) if isinstance(data, dict) else {}
     out, seen = [], []
+    example = a.example and os.path.realpath(a.file).startswith(EXAMPLES_DIR + os.sep)
+    if a.example and not example:
+        out.append(("FAIL", "(run)", "--example is only for the files in examples/; a real run is always fully checked"))
+    js, snaps = None, {}
+    if not example:
+        base = os.path.dirname(os.path.abspath(a.file))
+        jpath = a.journal or os.path.join(base, "worklog.jsonl")
+        jerrs, _ = wl.verify(jpath, wl.load_profile(), items=len(products))
+        out += [("FAIL", "(run)", x) for x in jerrs]
+        entries = wl.read_journal(jpath)
+        if entries and "_bad_line" not in entries[-1]:
+            js = wl.state(entries)
+            snaps = wl.snapshot_texts(jpath, entries)
+        else:
+            js = {"pages": [], "items": {}, "started": None, "finished": None}
+        for key, ent in (("started_at", js.get("started")), ("finished_at", js.get("finished"))):
+            t = wl.parse_time(run.get(key))
+            if ent is None or t is None or abs(wl.minutes_between(wl.parse_time(ent["at"]), t)) > 2:
+                out.append(("FAIL", "(run)", f"run.{key} ({run.get(key)}) does not match the journal "
+                                             f"({ent['at'] if ent else 'missing'})"))
+        sel = a.selection or os.path.join(base, "selection.csv")
+        if not os.path.exists(sel):
+            out.append(("FAIL", "(run)", "selection.csv is missing: every candidate needs a row with its risk and decision"))
+        else:
+            rows = list(csv.DictReader(open(sel, encoding="utf-8")))
+            chosen = {r.get("source_sku") for r in rows if (r.get("decision") or "").strip() == "selected"}
+            if run.get("candidates_received") and len(rows) != int(run["candidates_received"]):
+                out.append(("FAIL", "(run)", f"selection.csv has {len(rows)} rows; run.candidates_received is "
+                                             f"{run['candidates_received']} (every candidate needs a row)"))
+            for r in rows:
+                if not (r.get("reason") or "").strip() or (r.get("decision") or "").strip() not in ("selected", "set_aside"):
+                    out.append(("FAIL", "(run)", f"selection.csv row {r.get('source_sku')} needs decision selected/set_aside and a reason"))
+                    break
+            for pr in products:
+                if pr.get("source_sku") not in chosen:
+                    out.append(("FAIL", pr.get("handle") or "?", "not marked selected in selection.csv"))
+            if not 20 <= len(chosen) <= 25 and len(rows) > 25:
+                out.append(("FAIL", "(run)", f"{len(chosen)} products selected (must be 20-25)"))
     for p in products:
         seen.append((p.get("handle") or p.get("title") or "?",) + check_product(p, out))
+        if js is not None:
+            gate_product(p, out, js, snaps)
 
     def dupes(idx, label):
         bucket = {}
@@ -439,6 +605,8 @@ def main():
     if a.json:
         json.dump([{"severity": s, "product": w, "message": m} for s, w, m in out],
                   open(a.json, "w", encoding="utf-8"), indent=2, ensure_ascii=False)
+    if example and not fails:
+        print("example mode: journal, selection and research gates skipped; never valid for a real run")
     sys.exit(1 if fails else 0)
 
 

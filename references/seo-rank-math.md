@@ -20,7 +20,8 @@ Source for the product tests: rankmath.com/kb/content-analysis-tests-for-product
 3. Look at the top 3–5 shopping results and competitor product pages: which words recur in their titles?
 4. Check marketplace search suggestions (Amazon for that country) for buyer wording.
 5. If a keyword tool is available (Search Console of the store, Keyword Planner, Ahrefs/Semrush), prefer the phrase with real volume and low competition that still exactly describes the product.
-6. Record keyword, secondaries and where you saw them in `seo.keyword_evidence`.
+6. Record keyword, secondaries and where you saw them in `seo.keyword_evidence`, and the pages themselves in `seo.keyword_sources` (3+ entries `{url, what, checked_at}`, at least one Google page: autocomplete search, Trends or Shopping in the target country). Log each page in the journal when you open it.
+7. **Read the competition before you write.** Open 3+ product pages that rank (organic or Shopping) for the focus keyword, on at least 2 websites, and record them in `seo.serp_competitors` (`{url, note, checked_at}`): what their title, description, images and specs do well, and what they miss. Your listing must answer what they miss (size guide, care, coverage maths, clearer specs). `check_listing.py` fails a product without these pages, or with pages the journal never recorded.
 
 ## 3. The checklist (Rank Math product tests, adapted)
 

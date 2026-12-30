@@ -125,6 +125,7 @@ Each image in `optimized.json` carries:
   "variant": "Natural Oak",
   "view": "room-view",
   "source_url": "https://supplier.example/img/123.jpg",
+  "source_page": "https://supplier.example/item/123",
   "source_type": "supplier_clean_pack",
   "accuracy_check": "matches product and variant",
   "cleaning": "none needed",
@@ -137,7 +138,7 @@ Each image in `optimized.json` carries:
 }
 ```
 
-`source_type`: `supplier_clean_pack` · `supplier_listing` · `supplier_listing_cleaned` · `factory_original` · `other_supplier` · `manufacturer_kit` · `license_free` (gallery only; add `licence` and `licence_url`) · `own_photo` · `flagged_replace`.
+`source_page` is the listing or catalogue page where you found the image (logged in the journal for this product); `check_listing.py` fails an image without it. `source_type`: `supplier_clean_pack` · `supplier_listing` · `supplier_listing_cleaned` · `factory_original` · `other_supplier` · `manufacturer_kit` · `license_free` (gallery only; add `licence` and `licence_url`) · `own_photo` · `flagged_replace`.
 
 Per product, when images are short: `"images_search": {"searched": ["reverse image search on main photo", "1688 image search", "CJ catalogue", "model number on Google"], "result": "no clean main image; 2 gallery images from factory listing"}`.
 `cleaning`: what was removed and how (e.g. "seller logo bottom-right cropped out"), or "none needed".

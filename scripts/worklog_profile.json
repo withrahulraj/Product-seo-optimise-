@@ -1,0 +1,27 @@
+{
+  "skill": "product-seo-optimizer",
+  "items_are": "selected products (20-25), one work window per product in P3",
+  "min_items": 1,
+  "run_floor_min": 120,
+  "run_floor_per_item_min": 5,
+  "phase_order": true,
+  "item_phase": "P3",
+  "item_floor_min": 5,
+  "item_min_pages": 6,
+  "item_min_snapshots": 1,
+  "phases": [
+    {"id": "P0", "name": "Setup: load the file, refresh live rules", "floor_min": 10, "min_pages": 5, "min_domains": 3,
+     "required_hosts": ["support.google.com"],
+     "hint": "Open the live GMC product data spec, Rank Math's product content tests, Shopify's productSet/files docs and the sources in references/free-resources.md."},
+    {"id": "P1", "name": "Step 0b: GMC risk selection of every candidate", "floor_min": 15, "min_pages": 5,
+     "hint": "Check hard stops on every candidate; open the source pages of borderline ones; write selection.csv with a reason per row."},
+    {"id": "P2", "name": "Step 1: read the store before touching it", "floor_min": 10, "min_pages": 4,
+     "hint": "Existing products and handles, metafield definitions, collections, policies (refund, shipping, contact)."},
+    {"id": "P3", "name": "Steps 2-7: optimise one product at a time", "floor_min": 0, "floor_per_item_min": 5, "min_pages": 0, "min_pages_per_item": 6,
+     "hint": "item-start SKU; keyword research pages (Google autocomplete/Shopping, marketplace), 3+ ranking competitor pages, source pages for every looked-up value (snapshot them), image source pages; item-end SKU."},
+    {"id": "P4", "name": "Steps 8-9: validate, publish and read back", "floor_min": 5, "floor_per_item_min": 1, "min_pages": 0, "min_pages_per_item": 1,
+     "hint": "After check_listing.py passes the listing rules: publish one, read it back on the live URL (log it), then the rest in small batches, each read back."},
+    {"id": "P5", "name": "Step 10: final review and report", "floor_min": 10, "min_pages": 3,
+     "hint": "Open 3+ live product pages on mobile and desktop as a shopper would; fix anything off; write the report."}
+  ]
+}

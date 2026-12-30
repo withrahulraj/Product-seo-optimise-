@@ -64,7 +64,8 @@ product-seo-optimizer/
 │   ├── seo-rank-math.md               # Keyword research + Rank Math checklist (Shopify and WooCommerce)
 │   ├── variants.md                    # Variants, unique SKUs, attributes, cross-checking missing data
 │   ├── image-standard.md              # Accurate → clean → square → WebP → named images
-│   └── image-naming-alt.md            # File-name, image-title and alt-text convention
+│   ├── image-naming-alt.md            # File-name, image-title and alt-text convention
+│   └── free-resources.md              # Free expert sources: live rules, keyword research, data lookups, checks
 ├── templates/
 │   ├── optimized-listing.html         # Description layout
 │   ├── seo-fields-checklist.md        # Per-product pass/fail sheet
@@ -73,9 +74,13 @@ product-seo-optimizer/
 │   └── pending.csv                    # Held products and left-out fields
 ├── examples/
 │   └── optimized-product.example.json # Record format (example data)
-└── scripts/
-    ├── check_listing.py               # Validator (Python 3, no dependencies)
-    └── prepare_images.py              # Square + resize + WebP + rename (Python 3 + Pillow)
+├── scripts/
+│   ├── worklog.py                     # Tamper-evident work journal: real timestamps, phase and product time floors, page snapshots
+│   ├── worklog_profile.json           # This skill's phases and floors
+│   ├── check_listing.py               # Validator: listing rules + research gates + journal (Python 3, no dependencies)
+│   └── prepare_images.py              # Square + resize + WebP + rename (Python 3 + Pillow)
+└── tests/
+    └── run_test.py                    # Offline self-test: an honest run passes, edited / rushed / invented runs fail
 ```
 
 ## Preparing images yourself
@@ -94,8 +99,11 @@ It pads to a square, scales down (never up), saves WebP (quality 82; lossless fo
 ## Running the checker yourself
 
 ```bash
-python3 scripts/check_listing.py optimized.json --json findings.json
+python3 scripts/check_listing.py run/optimized.json --json findings.json   # reads run/worklog.jsonl and run/selection.csv
+python3 tests/run_test.py                                                    # self-test of the gates
 ```
+
+**Research and time gates.** The agent records its work in `run/worklog.jsonl` with `scripts/worklog.py` while it works: six phases in order, a work window of at least 5 minutes and 6 pages per product, every page it reads with the real time, and saved copies of the source pages. Lines are chained with SHA-256, so a journal typed afterwards or edited fails. The checker then refuses a product whose keyword sources, ranking competitor pages, looked-up sources, image source pages or live read-back aren't in the journal, whose quotes aren't on the saved source pages, or whose high-confidence values have fewer than 2 sources on 2 websites, and refuses the run if it was faster than its floor (about 3 hours for 22 products) or if `selection.csv` doesn't cover every candidate. These gates make a rushed or invented run fail loudly; they can't prove what an unsaved page said, which is why source pages must be saved.
 
 It flags: selected products with a hard stop or high risk, a product marked ready without a legitimate main image, missing or inconsistent `listing_status` (ready / held) and `pending` entries, looked-up values without a confidence level or sources, low-confidence values shown in the listing, products with no images and no search log, license-free images used as the main image, duplicate or malformed SKUs, missing option values or variant images, vague option values ("as picture"), non-WebP images, images under 500/800 px, missing image titles, supplier-code file names, missing focus keyword in SEO title / meta description / handle / first 10% of the description / main image alt, keyword density outside 1–1.5% (fail above 2.5%), descriptions under 200 words, long paragraphs, field lengths (title 150, SEO title 60, meta 120–160, handle 60), GMC basics (brand, GTIN/MPN/identifier_exists, category, variant SKU/price), image file names and alt text, and — across products — duplicate focus keywords, handles, image names and look-alike descriptions.
 
